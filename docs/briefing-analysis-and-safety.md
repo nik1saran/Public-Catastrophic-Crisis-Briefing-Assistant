@@ -110,7 +110,5 @@ created ──► pending_review ──approve(reviewer)──► approved ─�
 - Event matching uses `event_id`. NOAA issues a new alert ID when it updates an alert, so an update can show
   as one ended event plus one new event (seen with the "Montgomery" alert in the Nov 11 snapshots). Matching
   on Person 1's `canonical_event_id` would fix this once it groups NOAA updates.
-- The NOAA feed includes a `KEEPALIVE` heartbeat message that currently passes through as an event. It
-  should be filtered in Person 1's step.
 - Trends are counts of active events per type. With snapshots minutes apart they mostly reflect alert
   turnover, not real-world escalation.

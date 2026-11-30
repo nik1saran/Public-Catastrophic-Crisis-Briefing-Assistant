@@ -28,6 +28,8 @@ jobs:
         run: pip install "anthropic>=1.16.0"
       - name: Run briefing unit tests
         run: python -m unittest tests.test_briefing
+      - name: Run reporting unit tests
+        run: python -m unittest tests.test_reporting
       - name: Run validation
         run: python tests/run_validation.py
       - name: Validate schema
