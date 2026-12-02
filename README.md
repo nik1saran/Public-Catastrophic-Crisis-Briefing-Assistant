@@ -188,6 +188,30 @@ CI (`.github/workflows/validation.yml`) runs these on every push to `main` and o
 
 Actual files are generated when stages execute. The repository may omit source data or results to protect credentials, respect source terms, and keep submission size manageable.
 
+# Limitations and Failure Modes
+## Model and Prompt Behavior
+* Run-to-run variation: the same question and prompt can give different wording, different details or an occasional fallback. The consistency check flags differences in detail seelction, not contradictions
+* Haiku-only testing: all prompt comparisons and consistency runs used Haiku 5.5.
+* v2 adds unsourced advice: it lacks v1's preliminary rule and v3's decline behavior
+* Hedging about currency (v1 to v3): the model said it couldn't confirm which alerts were still in effect, v4 fixes this
+* Summary `answerable` inconsistency (v4): the model sometimes declined when the data held only routine itmes. v5 fixes this for that question type only
+* Ambiguous `emergency_actions` template: it can mean safety advice or evacuation orders
+
+## Grounding and Safety Checks
+* Spelled out numbers aren't checked in either layer. "Tweleve people were killed" passes safety checks, but "eight" passes the grounding checks.
+* The check for location names only checks for made up proper nouns instead of checking for a match between the produced summary and the sources.
+* A verbatim quote proves the text exists, not that the claim is right.
+* v4's "records are current" rule depends on code filtering. If unfiltered records reach the model, it would present stale alerts ad current.
+
+## Data Limitations
+* No cross-source event matching: the same incident from USGS, NOAA, and FEMA can appear as separate events.
+* Event matching by `event_id`: NOAA issues a new alert ID when it updates an alert, so an update shows as one ended event plus a new one.
+* Casualties and affected population are almost always "not reported".
+* History between runs isn't saved.
+
+## Reporting Layer
+* Trends mostly reflect alert turnover, not real escalation, when snapshots are minutes apart.
+* Old briefing files can crash teh report.
+* Very long event names from alerts that cover many zones.
 
 
-## Reliability, cost, and limitations
