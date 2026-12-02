@@ -261,7 +261,7 @@ python tests/validate_schema.py                                                 
 CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs. It does not currently run `tests/test_ui_and_e2e.py`.
 
 
-## For instructors: reviewing and running the project
+## Reviewing and Running the Project
 
 **Without an API key** (everything here uses fake LLMs or no LLM at all):
 1. `pip install -r requirements.txt`
@@ -341,9 +341,7 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 
 
 ## AI use disclosure
-
-- **At runtime:** the LLM is Claude, accessed through the Anthropic API. Its output is checked by code (grounding checks, safety checks) and is always flagged for human review. It is never released automatically.
-- **During development:** AI coding assistance (Claude Code) was used to write much of the LLM briefing module, its tests and the demo notebook. Jasmine Duong directed the design, wrote and edited the prompt versions, ran the evaluations and reviewed the results.
+AI was used as an assistant to produce this project, its tasks included aiding in the creation of code, and checking project completeness.
 
 ## Ethical considerations
 
