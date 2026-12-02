@@ -36,7 +36,7 @@ def load_env(path: Path | None = None) -> None:
 
 
 load_env()  # lets .env hold ANTHROPIC_API_KEY and, optionally, CRISIS_LLM
-MODEL = "claude-opus-5-5"  # default Claude model; override with CRISIS_LLM=anthropic:<model-id>
+MODEL = "claude-haiku-5-5"  # default Claude model; override with CRISIS_LLM=anthropic:<model-id>
 SAFE_STATUSES = {"confirmed", "preliminary"}
 
 # An LLM backend is any callable (system, user, json_schema) -> dict.
@@ -81,7 +81,7 @@ def get_llm(spec: str | None = None) -> LLMFn:
     return getattr(importlib.import_module(module), factory)()
 
 
-# ---------------------------------------------------------------- input selection
+# Input selection
 
 def _still_current(r: dict) -> bool:
     """Re-check expiry and freshness NOW: the batch's is_active flag was computed when the
@@ -111,7 +111,7 @@ def group_events(records: list[dict]) -> dict[str, list[dict]]:
     return events
 
 
-# ---------------------------------------------------------------- important developments
+# Important developments
 
 def important_developments(records: list[dict]) -> list[str]:
     """Rule-based reasons an event deserves attention (empty list = routine)."""
@@ -133,7 +133,7 @@ def important_developments(records: list[dict]) -> list[str]:
     return sorted(set(reasons))
 
 
-# ---------------------------------------------------------------- grounding helpers
+# Grounding helpers
 
 def _norm(text: Any) -> str:
     return re.sub(r"\s+", " ", str(text)).strip().lower()
@@ -254,7 +254,7 @@ def ungrounded_places(text: str, records: list[dict]) -> list[str]:
         for token in re.findall(r"[A-Za-z][A-Za-z'’-]*", sentence)[1:]:
             for part in token.split("-"):
                 part = re.sub(r"['’]s$", "", part)
-                # one-letter "words" are fragments such as the T and Z in 2026-11-17T21:35:30Z, not names
+                # One-letter "words" are fragments such as the T and Z in 2026-11-17T21:35:30Z, not names
                 if len(part) > 1 and part[0].isupper() and part not in _NOT_PLACES and not _in_sources(part, known):
                     found.add(part)
     return sorted(found)
@@ -275,7 +275,7 @@ def _summary_problem(summary: str, cited: list[str], records: list[dict]) -> str
     return None
 
 
-# ---------------------------------------------------------------- main entry points
+# Main entry points
 
 DISCLOSURE = "AI-generated from verified sources. A person must review this before public release."
 

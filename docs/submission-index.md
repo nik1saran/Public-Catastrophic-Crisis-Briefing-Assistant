@@ -10,6 +10,10 @@ This deliverable covers **Data Acquisition & Verification** only:
 - Conflict detection and attribution integrity
 - Structured output for downstream components
 
+The downstream components are documented separately: the LLM briefing layer in
+`docs/llm-integration-and-prompting.md` and `docs/data-schema.md` (Briefing Output), crisis analysis, safety checks and
+human approval in `docs/briefing-analysis-and-safety.md`, and the project overview and setup in `README.md`.
+
 ## Core Documents
 
 1. **Verification Policy**  

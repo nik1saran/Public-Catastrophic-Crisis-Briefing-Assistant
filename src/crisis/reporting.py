@@ -116,9 +116,10 @@ def compare_briefings(previous: dict | None, current: dict) -> dict:
         if information_status(before) != information_status(after):
             changes["status_changes"].append({"event_id": eid, "from": information_status(before),
                                               "to": information_status(after)})
-        had, has = before["conflicts"]["has_conflict"], after["conflicts"]["has_conflict"]
+        had = (before.get("conflicts") or {}).get("has_conflict", False)  # briefings from before conflict
+        has = (after.get("conflicts") or {}).get("has_conflict", False)   # reporting was added have no key
         if has and not had:
-            changes["new_conflicts"].append({"event_id": eid, "flags": after["conflicts"]["flags"]})
+            changes["new_conflicts"].append({"event_id": eid, "flags": after["conflicts"].get("flags", [])})
         if had and not has:
             changes["resolved_conflicts"].append(eid)
         fb, fa = verified_figures(before), verified_figures(after)
@@ -188,7 +189,7 @@ def _event_entry(event: dict, record_locations: dict[str, str] | None = None) ->
         "not_reported": event.get("not_reported", []),
         "emergency_actions": _actions(event),
         "priority_reasons": event["important"]["reasons"],
-        "conflict_details": event["conflicts"].get("details", []),
+        "conflict_details": (event.get("conflicts") or {}).get("details", []),
         "sources": _sources(event),
         "latest_source_time_utc": _latest(event),
         "review_notes": event.get("review_notes", []),

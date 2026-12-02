@@ -39,10 +39,10 @@ Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&
 ## Model and API used
 
 - **Provider and SDK:** the Anthropic API, called through the official `anthropic` Python SDK (version 1.16.0 or later). Requests use structured JSON output, so every answer arrives in a fixed schema (casualties, affected population, locations, emergency actions, summary, information gaps, cited records).
-- **Default model:** `claude-opus-5-5`.
-- **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** Opus has not been tested as thoroughly.
+- **Default model:** `claude-haiku-5-5`. It is cheaper and faster, which suits the many calls in the prompt comparison and consistency runs. **All briefings, prompt comparisons and consistency results in this project were produced with Haiku 5.5.**
+- **Larger models:** `claude-opus-5-5` (or any other Claude model) can be selected as described below, but it has not been tested in this project, so the findings may not transfer to it.
 - **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
-- **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v3`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
+- **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v5`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
 - **Grounding:** the model may use only the verified records it is given. Code then checks every fact (a record ID plus a verbatim quote, numbers compared against the sources, place names checked against the sources) and falls back to the source's own text when a check fails. The reporting step makes no LLM calls.
 
 
@@ -121,6 +121,7 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │
 ├── docs/
 │   ├── data-schema.md                    # data fields + briefing output format
+│   ├── llm-integration-and-prompting.md  # how the LLM is called, prompt versions v1-v5, testing, findings
 │   ├── briefing-analysis-and-safety.md   # crisis analysis, public statement rules, safety checks, approval
 │   ├── verification-policy.md            # how records are classified
 │   ├── decision-logic.md                 # scoring and decision rules
@@ -202,7 +203,7 @@ Writes `data/briefings/briefing-<run_id>.json`. Each briefing has one entry per 
 | `REFRESH_DATA` | `True` pulls fresh live data first. `False` uses the newest saved file. | `False` |
 | `LLM` | Model or backend (same format as `CRISIS_LLM`). | `anthropic:claude-haiku-5-5` |
 | `MAX_EVENTS` | Number of events to brief. Each event is one LLM call. | `5` |
-| `PROMPT_VERSION` | Prompt version, `v1` to `v5` (the code default is `v3`). | `v5` |
+| `PROMPT_VERSION` | Prompt version, `v1` to `v5` (the code default is `v5`). | `v5` |
 | `RUN_CONSISTENCY` / `RUN_COMPARISON` | Run the consistency check and the prompt-version comparison. Both make many API calls. | `True` |
 
 ### 3. Crisis analysis, situation reports and release safeguards
@@ -279,7 +280,7 @@ CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting t
 
 | Topic | Location |
 |---|---|
-| Prompt development and revisions (v1 to v5) | `src/crisis/prompts.py` (comments explain each change), `data/prompt_experiments/` |
+| Prompt development and revisions (v1 to v5) | `docs/llm-integration-and-prompting.md`, `src/crisis/prompts.py` (comments explain each change), `data/prompt_experiments/` |
 | Grounding and consistency checks | `src/crisis/briefing.py`, `tests/test_briefing.py` |
 | Safety checks and human approval | `src/crisis/reporting.py`, `tests/test_reporting.py`, `docs/briefing-analysis-and-safety.md` |
 | Data verification and sources | `docs/verification-policy.md`, `docs/source-compliance-and-scope.md`, `tests/test-matrix.md` |
@@ -335,7 +336,6 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 
 ## Reporting Layer and Dashboard
 * Trends mostly reflect alert turnover, not real escalation, when snapshots are minutes apart.
-* Briefing files created before conflict reporting was added can crash the report. Regenerate them.
 * Alerts that cover many zones produce very long event names.
 * The dashboard's "Offline Demo Mode" does not currently return demo text. Its mock LLM output does not match the briefing schema, so answers fall back to the source text or an error message.
 
