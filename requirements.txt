@@ -3,3 +3,6 @@ anthropic>=1.16.0
 
 # Needed only to run notebooks/briefing-demo.ipynb
 ipykernel
+
+# Needed to add Streamlit for the executive dashboard & chatbot (app.py) 
+streamlit>=1.38.0
