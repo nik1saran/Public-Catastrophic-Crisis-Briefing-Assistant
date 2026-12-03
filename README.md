@@ -123,6 +123,36 @@ Optional: To choose a different model or backend, add `CRISIS_LLM=anthropic:clau
 
 ## Usage
 
+### Executive Dashboard & Chatbot (UI, Integration & Testing)
+
+```bash
+# 1. Install dependencies (ensure streamlit>=1.38.0 is listed in requirements.txt)
+pip install -r requirements.txt
+
+# 2. Configure environment variables in .env (do NOT commit .env)
+# ANTHROPIC_API_KEY=your_anthropic_api_key
+# CRISIS_LLM=anthropic:claude-haiku-5-5 # optional override
+
+# 3. Launch the Streamlit Executive Dashboard & Chatbot
+streamlit run app.py
+```
+
+> **Offline Demo Mode:** If `ANTHROPIC_API_KEY` is not set, toggle **Offline Demo Mode** in the sidebar to inspect `data/sample-validated-output.json` (or saved `data/live/` batches), run the Q&A and situation-report flows, and test the Human-in-the-Loop (HITL) release gate without live API calls.
+
+#### UI & Integration Files (Team Member 4 — Glen Salazar)
+
+- `app.py` — Unified Streamlit Executive Crisis Briefing Dashboard & Chatbot connecting live ingestion (`src/crisis/live_evidence.py`), grounded LLM Q&A and briefing generation (`src/crisis/briefing.py`, `prompts.py`), and deterministic situation reporting and human approval gates (`src/crisis/reporting.py`).
+  - **Tab 1 (Real-Time Crisis Feed):** Displays active `confirmed` and `preliminary` records with clickable official source URLs, UTC publication/retrieval timestamps, casualty and affected-population figures, and conflict flags.
+  - **Tab 2 (Executive Q&A Chatbot):** Free-form and template-guided Q&A (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`) across prompt versions `v1`–`v5`, surfacing cited sources, conflict warnings, and `information_gaps`.
+  - **Tab 3 (Executive Briefings & Trends):** Generates situation reports, cross-run trend diffs, verified casualty tables, and downloadable Markdown executive briefings (`data/reports/`).
+  - **Tab 4 (Human Approval & Release Gate):** Enforces `check_release_safety`, SHA-256 content integrity hashing, named reviewer approval/rejection, automatic `pending_review` reset on post-approval edits, and append-only audit logging (`logs/approval-audit.jsonl`).
+- `tests/test_ui_and_e2e.py` — Offline end-to-end integration and HITL safety test suite (`unittest`) verifying record filtering, chatbot Q&A, empty-batch refusal, briefing-to-report chaining, unverified casualty blocking, and post-edit approval resets.
+
+#### Running the End-to-End Integration & HITL Tests
+
+```bash
+python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
+```
 
 ## Saved data and outputs
 
