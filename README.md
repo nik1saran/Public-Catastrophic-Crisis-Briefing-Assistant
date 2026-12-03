@@ -174,117 +174,36 @@ Optional: to choose a different model or backend, add a line such as `CRISIS_LLM
 
 ## Usage
 
-Steps 1 to 3 build on each other: each one reads the output of the one before.
-
-### 1. Pull verified data (no API key needed)
+### Executive Dashboard & Chatbot (UI, Integration & Testing)
 
 ```bash
-python tests/run_live_evidence.py
+# 1. Install dependencies (ensure streamlit>=1.38.0 is listed in requirements.txt)
+pip install -r requirements.txt
+
+# 2. Configure environment variables in .env (do NOT commit .env)
+# ANTHROPIC_API_KEY=your_anthropic_api_key
+# CRISIS_LLM=anthropic:claude-haiku-5-5 # optional override
+
+# 3. Launch the Streamlit Executive Dashboard & Chatbot
+streamlit run app.py
 ```
 
-Fetches live USGS, NOAA and FEMA data, verifies it, checks the result against the JSON schema, and writes the files in `data/live/` (raw responses, input claims and a validated output file) plus a results report in `tests/`. Later steps read the newest `validated-output-*.json`.
+> **Offline Demo Mode:** If `ANTHROPIC_API_KEY` is not set, toggle **Offline Demo Mode** in the sidebar to inspect `data/sample-validated-output.json` (or saved `data/live/` batches), run the Q&A and situation-report flows, and test the Human-in-the-Loop (HITL) release gate without live API calls.
 
-**Data freshness:** the briefing step drops alerts that have expired and records that were superseded. Briefings built from old saved data (including the sample file) may therefore contain few or no events. Pull fresh data first.
+#### UI & Integration Files (Team Member 4 — Glen Salazar)
 
-### 2. Generate a briefing (needs an API key)
+- `app.py` — Unified Streamlit Executive Crisis Briefing Dashboard & Chatbot connecting live ingestion (`src/crisis/live_evidence.py`), grounded LLM Q&A and briefing generation (`src/crisis/briefing.py`, `prompts.py`), and deterministic situation reporting and human approval gates (`src/crisis/reporting.py`).
+  - **Tab 1 (Real-Time Crisis Feed):** Displays active `confirmed` and `preliminary` records with clickable official source URLs, UTC publication/retrieval timestamps, casualty and affected-population figures, and conflict flags.
+  - **Tab 2 (Executive Q&A Chatbot):** Free-form and template-guided Q&A (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`) across prompt versions `v1`–`v5`, surfacing cited sources, conflict warnings, and `information_gaps`.
+  - **Tab 3 (Executive Briefings & Trends):** Generates situation reports, cross-run trend diffs, verified casualty tables, and downloadable Markdown executive briefings (`data/reports/`).
+  - **Tab 4 (Human Approval & Release Gate):** Enforces `check_release_safety`, SHA-256 content integrity hashing, named reviewer approval/rejection, automatic `pending_review` reset on post-approval edits, and append-only audit logging (`logs/approval-audit.jsonl`).
+- `tests/test_ui_and_e2e.py` — Offline end-to-end integration and HITL safety test suite (`unittest`) verifying record filtering, chatbot Q&A, empty-batch refusal, briefing-to-report chaining, unverified casualty blocking, and post-edit approval resets.
+
+#### Running the End-to-End Integration & HITL Tests
 
 ```bash
-python tests/run_briefing.py
-python tests/run_briefing.py --llm anthropic:claude-haiku-5-5 --max-events 5
+python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
 ```
-
-Writes `data/briefings/briefing-<run_id>.json`. Each briefing has one entry per event with grounded facts (record ID plus verbatim quote), a review flag, a disclosure line and any conflicting information.
-
-**Notebook (the easiest way to explore this step):** open `notebooks/briefing-demo.ipynb`, edit the Settings cell, then run all cells. Restart the kernel after changing any file in `src/`.
-
-| Setting | Meaning | Value in the committed notebook |
-|---|---|---|
-| `REFRESH_DATA` | `True` pulls fresh live data first. `False` uses the newest saved file. | `False` |
-| `LLM` | Model or backend (same format as `CRISIS_LLM`). | `anthropic:claude-haiku-5-5` |
-| `MAX_EVENTS` | Number of events to brief. Each event is one LLM call. | `5` |
-| `PROMPT_VERSION` | Prompt version, `v1` to `v5` (the code default is `v3`). | `v5` |
-| `RUN_CONSISTENCY` / `RUN_COMPARISON` | Run the consistency check and the prompt-version comparison. Both make many API calls. | `True` |
-
-### 3. Crisis analysis, situation reports and release safeguards
-
-This step takes the grounded briefings from `briefing.py` and turns them into material an executive can use. It makes **no LLM calls**, so it needs no API key, the same input always gives the same report, and every number traces back to a verified source.
-
-```bash
-# Uses the two newest files in data/briefings/ (newest = current, the one before = previous)
-python tests/run_reporting.py
-
-# Or name the files, and optionally narrow the public statement to one area
-python tests/run_reporting.py data/briefings/briefing-<run_id>.json \
-    --previous data/briefings/briefing-<older_run_id>.json \
-    --batch data/live/validated-output-live_<timestamp>.json \
-    --area "Bay County"
-```
-
-Run `tests/run_briefing.py` first if `data/briefings/` is empty. The script prints what changed since the previous briefing and whether the public draft passed the safety checks, then writes three files to `data/reports/`:
-
-- a **situation report** (JSON): events grouped as confirmed, preliminary or conflicting, plus priority events, information gaps and changes since the last update;
-- an **executive briefing** (Markdown): bottom line, priority events, changes, and what is not yet known;
-- a **public statement draft** (JSON), saved as `pending_review`. The script never releases anything.
-
-**Safeguards:**
-- Confirmed facts are attributed to their source. Preliminary information is hedged. Conflicting reports are never stated as fact.
-- Casualty and population numbers appear only if they were verified. A draft is **blocked** if it contains an unverified number, a number about harm to people, or a vague estimate such as "dozens of victims".
-- Release needs a named reviewer. Approval records a hash of the exact text, any edit cancels the approval, and the safety checks run again at release.
-- Every action can be appended to a JSONL audit log.
-
-`notebooks/briefing-analysis-demo.ipynb` walks through the full flow. `docs/briefing-analysis-and-safety.md` has the report fields, statement rules and known limitations, plus the list of functions the UI calls ("Functions for Person 4 (UI)").
-
-### 4. Dashboard
-
-```bash
-streamlit run App.py
-```
-
-The dashboard has four tabs: the real-time crisis feed (sources, timestamps, statuses, conflicts), an executive Q&A chatbot, briefings with changes since the previous update, and the human approval and release gate. The sidebar fetches live data or loads a saved batch, and sets the model and prompt version. Live briefings and answers need `ANTHROPIC_API_KEY` in `.env`.
-
-### 5. Compare prompt versions (needs an API key)
-
-```bash
-python tests/run_prompt_experiment.py --versions v3 v4 v5
-```
-
-Asks every question in `tests/prompt_questions.json` under each version and prints how often the model answered or declined correctly, how much of what it said passed the grounding checks, and how often the fallback was used. Results are saved to `data/prompt_experiments/`.
-
-### Running the tests
-
-```bash
-python -m unittest tests.test_briefing tests.test_reporting tests.test_ui_and_e2e   # no API key needed
-python tests/run_validation.py                                                      # pipeline validation
-python tests/validate_schema.py                                                     # output vs JSON schema
-```
-
-CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs. It does not currently run `tests/test_ui_and_e2e.py`.
-
-
-## Reviewing and Running the Project
-
-**Without an API key** (everything here uses fake LLMs or no LLM at all):
-1. `pip install -r requirements.txt`
-2. Run the three test commands above. They cover the grounding checks, the reporting and safety checks, and the approval and release flow.
-3. `python tests/run_live_evidence.py` pulls and verifies live public data (internet needed, no key).
-4. Read `docs/briefing-analysis-and-safety.md`, `docs/data-schema.md` and `docs/verification-policy.md` for how information is verified, grounded and released.
-
-**With an API key** (add it to `.env`; each call is a real, billed API request):
-1. `python tests/run_live_evidence.py`, then `python tests/run_briefing.py --llm anthropic:claude-haiku-5-5 --max-events 3` (a small, inexpensive run).
-2. `python tests/run_reporting.py`, then open the files it writes in `data/reports/`.
-3. `streamlit run App.py` to use the dashboard end to end.
-4. Open `notebooks/briefing-demo.ipynb` to see the briefings, the consistency check and the prompt-version comparison. Both `RUN_CONSISTENCY` and `RUN_COMPARISON` are `True` in the committed notebook and make many calls, so set them to `False` for a quick look.
-
-**Where the evidence is:**
-
-| Topic | Location |
-|---|---|
-| Prompt development and revisions (v1 to v5) | `src/crisis/prompts.py` (comments explain each change), `data/prompt_experiments/` |
-| Grounding and consistency checks | `src/crisis/briefing.py`, `tests/test_briefing.py` |
-| Safety checks and human approval | `src/crisis/reporting.py`, `tests/test_reporting.py`, `docs/briefing-analysis-and-safety.md` |
-| Data verification and sources | `docs/verification-policy.md`, `docs/source-compliance-and-scope.md`, `tests/test-matrix.md` |
-| Saved outputs | see the table below |
-
 
 ## Saved data and outputs
 
