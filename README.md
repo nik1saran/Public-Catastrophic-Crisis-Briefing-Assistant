@@ -39,8 +39,8 @@ Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&
 ## Model and API used
 
 - **Provider and SDK:** the Anthropic API, called through the official `anthropic` Python SDK (version 1.16.0 or later). Requests use structured JSON output, so every answer arrives in a fixed schema (casualties, affected population, locations, emergency actions, summary, information gaps, cited records).
-- **Default model:** `claude-opus-5-5`.
-- **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** Opus has not been tested as thoroughly.
+- **Default model:** `claude-haiku-5-5`.
+- **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** 
 - **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
 - **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v3`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
 - **Grounding:** the model may use only the verified records it is given. Code then checks every fact (a record ID plus a verbatim quote, numbers compared against the sources, place names checked against the sources) and falls back to the source's own text when a check fails. The reporting step makes no LLM calls.
