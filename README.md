@@ -1,31 +1,76 @@
-# Public-Catastropic-Crisis-Briefing-Assistant
+# Public Catastrophic Crisis Briefing Assistant
 
- **AAI-530 Final Team Project · Group 6 · University of San Diego · MS in Applied Artificial Intelligence**
+**AAI-530 Final Team Project · Group 6 · University of San Diego · MS in Applied Artificial Intelligence**
 
 
 ## Project overview
-We aim to build an assistant that will help executives brief the public on information regarding public catastrophies. This assistant will achieve this by relying on official communications and real time information only to generate briefings for exeutives. The information gathered and sent to our assistant will be form reliable sources to ensure that misinformation is not sent out to the public, with the goal of helping create faster responses during high pressure situations. 
+
+The Public Catastrophic Crisis Briefing Assistant helps executives brief the public during public catastrophes such as earthquakes, severe weather and federally declared disasters. It uses official communications and real-time information only (USGS, NOAA and FEMA), and it generates briefings, answers questions and drafts public statements that are grounded in that verified information. Relying on reliable sources keeps misinformation out of what is sent to the public, and the goal is faster, safer responses in high-pressure situations.
+
+The assistant never releases anything on its own. Every briefing is flagged for human review, and a public statement can only be released after a named person approves the exact text.
+
+**How it works**
+
+```
+Live sources (USGS, NOAA, FEMA)
+        │  Nikita: fetch, normalize, verify (confirmed / preliminary / unverified, conflicts, expiry)
+        ▼
+Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&A
+                              │
+                              ▼
+                     Reporting and safety (Reema): situation report, comparison with the
+                     previous update, public statement draft, safety checks
+                              │
+                              ▼
+                     Dashboard (Glen): feed, chatbot, briefings, human approval and release gate
+```
 
 
 ## Team contributions
 
 | Team member | Responsibility | Contributions |
 |---|---|---|
-| Nikita Saran | Data acquisition and verification | Source integration, retrieval of real time data, validation of source credibility |
+| Nikita Saran | Data acquisition and verification | Source integration, retrieval of real-time data, validation of source credibility |
 | Jasmine Duong | LLM integration, prompt engineering, and briefing generation | Integrate LLM through API, develop system instructions and prompts to create briefings |
 | Reema Eid | Crisis analysis, briefing generation and safety | Generate situation reports, compare current updates against previous updates, implement safeguards |
-| Glen Salazar | UI, testing and documentation | Build chat interface or dashboard, display crisis information, develop testing framework and evaluate responses | 
+| Glen Salazar | UI, testing and documentation | Build chat interface or dashboard, display crisis information, develop testing framework and evaluate responses |
 
-## Repository Structure
+
+## Model and API used
+
+- **Provider and SDK:** the Anthropic API, called through the official `anthropic` Python SDK (version 1.16.0 or later). Requests use structured JSON output, so every answer arrives in a fixed schema (casualties, affected population, locations, emergency actions, summary, information gaps, cited records).
+- **Default model:** `claude-opus-5-5`.
+- **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** Opus has not been tested as thoroughly.
+- **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
+- **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v3`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
+- **Grounding:** the model may use only the verified records it is given. Code then checks every fact (a record ID plus a verbatim quote, numbers compared against the sources, place names checked against the sources) and falls back to the source's own text when a check fails. The reporting step makes no LLM calls.
+
+
+## Required tools and services
+
+| Requirement | Used for | Needed for |
+|---|---|---|
+| Python 3.12 | Everything | All steps |
+| `anthropic` package (in `requirements.txt`) | LLM calls | Briefings and Q&A |
+| Anthropic API key | LLM calls | Briefings, Q&A, dashboard live mode, prompt experiments |
+| `streamlit` (in `requirements.txt`) | Dashboard | `App.py` |
+| `ipykernel` (in `requirements.txt`) | Notebooks | Notebooks only |
+| Internet access | Fetching USGS, NOAA and FEMA data (public, no keys) | Live data pull |
+
+The data pipeline and the reporting step use only the Python standard library. The unit tests use a fake LLM and need no key and no network.
+
+
+## Repository structure
 
 ```
 Public-Catastrophic-Crisis-Briefing-Assistant/
 ├── README.md
-├── requirements.txt                      # anthropic SDK (briefing module) + ipykernel (notebooks)
+├── App.py                                # Streamlit dashboard: feed, chatbot, briefings, approval gate
+├── requirements.txt                      # anthropic SDK, streamlit (dashboard), ipykernel (notebooks)
 ├── .gitignore                            # excludes .env (API key)
 ├── .github/
 │   └── workflows/
-│       └── validation.yml                # CI: pipeline validation + briefing unit tests
+│       └── validation.yml                # CI: briefing and reporting unit tests, pipeline validation, schema check
 │
 ├── src/
 │   └── crisis/
@@ -39,7 +84,8 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │       ├── pipeline.py                   # end-to-end data pipeline -> validated output
 │       ├── audit.py                      # run manifests and logging
 │       ├── briefing.py                   # LLM layer: filtering, grounding checks, briefings, Q&A
-│       └── prompts.py                    # system instructions (v1-v5) and question templates
+│       ├── prompts.py                    # system instructions (v1-v5) and question templates
+│       └── reporting.py                  # situation reports, update comparison, public statements, safety checks, approval
 │
 ├── schemas/
 │   └── verified-crisis-batch.schema.json # schema for validated pipeline output
@@ -49,20 +95,25 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │   ├── live/                             # live pulls: input claims, validated output, raw API responses
 │   │   └── raw/<run_id>/                 # raw USGS / NOAA / FEMA responses per run
 │   ├── briefings/                        # generated briefings
+│   ├── reports/                          # situation reports, executive briefings, public-statement drafts
 │   └── prompt_experiments/               # prompt-version comparison results
 │
 ├── notebooks/
 │   ├── validation-walkthrough.ipynb      # walks through the data pipeline
-│   └── briefing-demo.ipynb               # generates briefings, Q&A, consistency check, prompt comparison
+│   ├── briefing-demo.ipynb               # generates briefings, Q&A, consistency check, prompt comparison
+│   └── briefing-analysis-demo.ipynb      # situation report, update comparison, public statement, approval flow
 │
 ├── tests/
 │   ├── fixtures/
 │   │   └── input-claims.json             # test input data
 │   ├── test_briefing.py                  # briefing unit tests (fake LLM, no API key needed)
+│   ├── test_reporting.py                 # reporting and safety unit tests (no API key needed)
+│   ├── test_ui_and_e2e.py                # end-to-end tests: briefing -> report -> approval and release gate
 │   ├── run_validation.py                 # run the pipeline validation tests
 │   ├── validate_schema.py                # check output against the JSON schema
 │   ├── run_live_evidence.py              # one-command live evidence bundle
 │   ├── run_briefing.py                   # generate a briefing from the command line
+│   ├── run_reporting.py                  # briefing -> situation report, executive briefing, public draft
 │   ├── run_prompt_experiment.py          # compare prompt versions
 │   ├── prompt_questions.json             # question set for the prompt comparison
 │   ├── test-matrix.md                    # test plan
@@ -70,6 +121,7 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │
 ├── docs/
 │   ├── data-schema.md                    # data fields + briefing output format
+│   ├── briefing-analysis-and-safety.md   # crisis analysis, public statement rules, safety checks, approval
 │   ├── verification-policy.md            # how records are classified
 │   ├── decision-logic.md                 # scoring and decision rules
 │   ├── assumptions-register.md
@@ -78,29 +130,27 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │   ├── live-ingestion-readiness.md
 │   ├── live-retrieval-evidence.md
 │   ├── hardening-coverage-matrix.md
-│   ├── runbook.md                        # how to run the system
+│   ├── runbook.md                        # how to run the data pipeline
 │   └── submission-index.md
 │
 ├── logs/
 │   ├── live-fetch-log.jsonl              # log of live API fetches
-│   └── run-manifest.jsonl                # record of pipeline runs
+│   ├── run-manifest.jsonl                # record of pipeline runs
+│   └── approval-audit.jsonl              # approvals, edits and releases from the dashboard (created on first use)
 │
 ├── assets/
 │   ├── data-flow.svg                     # data flow diagram
 │   ├── checklist.pdf
 │   └── data-sources-strategy.pdf
 │
-└── *.html               
-
+└── *.html                                # planning checklists from the project proposal
 ```
 
 ---
 
 ## Setup
 
-- Python 3.12
-
-Setup:
+Developed and tested with Python 3.12 (the version CI uses). `docs/runbook.md` lists Python 3.10 as the minimum for the data pipeline.
 
 ```bash
 # 1. Clone and enter the repo
@@ -109,17 +159,18 @@ cd Public-Catastrophic-Crisis-Briefing-Assistant
 
 # 2. Install dependencies
 pip install -r requirements.txt
-
 ```
 
 ### Environment variables
 
-Create `.env` in the project root. Never commit real keys.
+Create a file named `.env` in the project root. Never commit real keys (`.env` is in `.gitignore`).
 
 ```dotenv
 ANTHROPIC_API_KEY=your_key
 ```
-Optional: To choose a different model or backend, add `CRISIS_LLM=anthropic:claude-haiku-5-5` to .env file.
+
+Optional: to choose a different model or backend, add a line such as `CRISIS_LLM=anthropic:claude-haiku-5-5` to the `.env` file.
+
 
 ## Usage
 
@@ -162,15 +213,55 @@ python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
 | `data/live/input-claims-live_<timestamp>.json` | Claims parsed from the raw responses. |
 | `data/live/validated-output-live_<timestamp>.json` | Verified records with status, scores and conflicts. The briefing module reads this file. |
 | `data/briefings/briefing-<run_id>.json` | Generated briefing: events, grounded facts with quotes, review flag, disclosure. |
+| `data/reports/sitrep_<id>.json` | Situation report: events by certainty, priorities, gaps, changes since the previous briefing. |
+| `data/reports/sitrep_<id>-executive.md` | Executive briefing in Markdown. |
+| `data/reports/sitrep_<id>-public-draft.json` | Public statement draft with safety results, saved as `pending_review`. |
 | `data/prompt_experiments/<timestamp>.json` | Prompt-version comparison results (v1–v5). |
 | `data/sample-validated-output.json` | Small sample dataset for demos and tests. |
 | `tests/live-test-results-<run_id>.json` / `.md` | Results of a live retrieval run. |
 | `logs/live-fetch-log.jsonl` | Log of live API fetches. |
 | `logs/run-manifest.jsonl` | Record of pipeline runs. |
+| `logs/approval-audit.jsonl` | Approvals, edits, rejections and releases made in the dashboard. |
 | `.env` | Local API key and optional model setting. Never committed. |
 
-Actual files are generated when stages execute. The repository may omit source data or results to protect credentials, respect source terms, and keep submission size manageable.
+Files are generated when each stage runs. Earlier live pulls and the sample file are committed as examples. Generated briefings, reports and prompt-experiment results are created when you run the scripts, and not all of them are kept in the repository.
 
 
+# Limitations and Failure Modes
 
-## Reliability, cost, and limitations
+## Model and Prompt Behavior
+* Run-to-run variation: the same question and prompt can give different wording, different details or an occasional fallback. The consistency check flags differences in detail selection, not contradictions.
+* Haiku-only testing: all prompt comparisons and consistency runs used Haiku 5.5, so the findings may not transfer to Opus.
+* v2 adds unsourced advice: it lacks v1's preliminary rule and v3's decline behavior.
+* Hedging about currency (v1 to v3): the model said it couldn't confirm which alerts were still in effect. v4 fixes this.
+* Summary `answerable` inconsistency (v4): the model sometimes declined when the data held only routine items. v5 fixes this for that question type only.
+* Ambiguous `emergency_actions` template: it can mean safety advice or evacuation orders.
+* Small test set: the prompt comparison uses 8 questions on one day's data, so it shows tendencies, not proof. Usefulness has not been rated by human reviewers yet.
+
+## Grounding and Safety Checks
+* Numbers written as words are not checked by either layer. "Twelve people were killed" passes the reporting safety check, and a spelled-out number such as "eight" passes the grounding check.
+* The place-name check only looks for capitalized words that appear nowhere in the sources (made-up proper nouns). It does not check that a place belongs to the right event, so a wrong place that appears elsewhere in the sources can pass, and a correctly worded but unmatched name can be rejected.
+* A verbatim quote proves the text exists, not that the claim is right.
+* v4's "records are current" rule depends on code filtering. If unfiltered records reach the model, it would present stale alerts as current.
+* A person must still review every output before release. The review flag, disclosure line and approval gate exist for that reason.
+
+## Data Limitations
+* No cross-source event matching: the same incident from USGS, NOAA and FEMA can appear as separate events.
+* Event matching by `event_id`: NOAA issues a new alert ID when it updates an alert, so an update shows as one ended event plus a new one.
+* Casualties and affected population are almost always "not reported", because the feeds rarely carry them. The system does not estimate them.
+* History between runs is not saved automatically. Comparison with the previous update works only when two briefings are kept in `data/briefings/`.
+* Data goes stale: alerts are rechecked for expiry when a briefing is generated, but nothing refreshes the data on its own.
+
+## Reporting Layer and Dashboard
+* Trends mostly reflect alert turnover, not real escalation, when snapshots are minutes apart.
+* Briefing files created before conflict reporting was added can crash the report. Regenerate them.
+* Alerts that cover many zones produce very long event names.
+* The dashboard's "Offline Demo Mode" does not currently return demo text. Its mock LLM output does not match the briefing schema, so answers fall back to the source text or an error message.
+
+
+## AI use disclosure
+AI was used as an assistant to produce this project, its tasks included aiding in the creation of code, and checking project completeness.
+
+## Ethical considerations
+
+Briefings may be repeated to the public during emergencies, so a wrong or overstated statement can cause real harm. The design reflects that: the model may use only verified official records, casualty and population figures appear only when a source states them, conflicting and preliminary information is labeled as such, missing information is reported as missing instead of being filled in, and nothing is released without a named human approving the exact text. These safeguards reduce risk but do not remove it. The listed limitations (especially unchecked spelled-out numbers and the word-based place check) show where an error could still pass, so human review remains essential.
