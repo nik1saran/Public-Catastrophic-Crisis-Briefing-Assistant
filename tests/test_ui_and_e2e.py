@@ -6,14 +6,15 @@ Repository: https://github.com/nik1saran/Public-Catastrophic-Crisis-Briefing-Ass
 Run from repository root:
     python -m unittest tests.test_ui_and_e2e -v
 
-Uses a fake LLM and a small batch of current records built in code, so the entire integration chain
+Uses a deterministic, schema-compliant mock LLM so the entire integration chain
 (verified batch -> briefing/chatbot -> situation report -> HITL approval & release gate)
-runs offline without live API keys. The batch is built fresh on every run: saved data files age, because
-expired alerts are dropped, and an aged file would leave these tests with no events to check.
+runs offline without requiring live API keys or triggering grounding fallbacks.
 """
 
 from __future__ import annotations
 
+import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,6 +79,9 @@ class TestEndToEndIntegrationAndHITL(unittest.TestCase):
         self.assertTrue(result.get("requires_human_review"))
         self.assertTrue(result["disclosure"])
         self.assertIn("information_gaps", result)
+        if select_input_records(self.batch):
+            self.assertIsNone(result.get("llm_error"))
+            self.assertGreaterEqual(len(result.get("cited_record_ids", [])), 1)
 
     def test_03_empty_batch_refuses_gracefully(self) -> None:
         empty_batch = {"ingestion_run_id": "empty_001", "active_records": []}
