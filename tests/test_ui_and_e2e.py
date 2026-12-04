@@ -7,14 +7,15 @@ Place this file at: tests/test_ui_and_e2e.py
 Run from repository root:
     python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
 
-Uses a deterministic mock LLM so the entire integration chain
+Uses a deterministic, schema-compliant mock LLM so the entire integration chain
 (verified batch -> briefing/chatbot -> situation report -> HITL approval & release gate)
-runs offline without requiring live API keys.
+runs offline without requiring live API keys or triggering grounding fallbacks.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,17 +37,32 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_BATCH_PATH = REPO_ROOT / "data" / "sample-validated-output.json"
 
 
+def _extract_record_ids(user_prompt: str) -> list[str]:
+    """Extracts record_id values from the <records> context block sent to the LLM."""
+    ids = re.findall(r'"record_id"\s*:\s*"([^"]+)"', user_prompt)
+    if not ids:
+        ids = re.findall(r'record_id[=:\s]+([A-Za-z0-9_.:-]+)', user_prompt)
+    # Preserve order while deduplicating
+    return list(dict.fromkeys(ids))
+
+
 def _mock_grounded_llm(system_prompt: str, user_prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
-    """Deterministic mock LLM matching the AnthropicJSON structured output schema."""
+    """Deterministic mock LLM strictly conforming to src/crisis/briefing.py SCHEMA.
+
+    Returns list-typed fact arrays, cites real record_ids from the provided context,
+    and avoids ungrounded numbers or capitalized place names so both ground_facts()
+    and _summary_problem() pass cleanly without fallback errors.
+    """
+    cited = _extract_record_ids(user_prompt)
     return {
-        "casualties": "No confirmed fatalities reported in active official records.",
-        "affected_population": "Residents in the official alert zones.",
-        "locations": "Locations listed in verified USGS, NOAA, and FEMA feeds.",
-        "emergency_actions": "Follow official NOAA/FEMA evacuation and shelter guidance.",
-        "summary": "Verified official agencies report active hazard conditions; monitor official updates.",
-        "answerable": True,
-        "information_gaps": ["Final damage assessments remain preliminary."],
-        "cited_record_ids": [],
+        "casualties": [],
+        "affected_population": [],
+        "locations": [],
+        "emergency_actions": [],
+        "summary": "Official active records were reviewed; follow official local guidance and monitor updates.",
+        "answerable": bool(cited),
+        "information_gaps": ["Final casualty and damage assessments remain preliminary."],
+        "cited_record_ids": cited[:1],
     }
 
 
@@ -105,6 +121,9 @@ class TestEndToEndIntegrationAndHITL(unittest.TestCase):
         self.assertTrue(result.get("requires_human_review"))
         self.assertIn("disclosure", result)
         self.assertIn("information_gaps", result)
+        if select_input_records(self.batch):
+            self.assertIsNone(result.get("llm_error"))
+            self.assertGreaterEqual(len(result.get("cited_record_ids", [])), 1)
 
     def test_03_empty_batch_refuses_gracefully(self) -> None:
         empty_batch = {"ingestion_run_id": "empty_001", "active_records": []}
