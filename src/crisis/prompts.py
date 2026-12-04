@@ -1,7 +1,7 @@
 """System instructions and question templates. Edit or add versions here to experiment;
 compare them with tests/run_prompt_experiment.py. Logic lives in briefing.py, not here."""
 
-DEFAULT_VERSION = "v3"
+DEFAULT_VERSION = "v5"
 
 _ROLE = "You are a crisis-information assistant that helps executives brief the public."
 

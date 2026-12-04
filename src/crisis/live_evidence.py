@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -130,7 +131,8 @@ def _parse_usgs(run_id: str, source: LiveSource, retrieved_at_utc: str, payload:
             updated = datetime.fromtimestamp(updated_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         mag = props.get("mag")
         place = props.get("place") or "Unknown location"
-        event_id = f"live_usgs_{props.get('ids') or feature_id or i}"
+        usgs_ids = str(props.get("ids") or "").strip(",")  # USGS writes ",ak2026abc,": drop the stray commas
+        event_id = f"live_usgs_{usgs_ids or feature_id or i}"
         claim = f"USGS reports earthquake magnitude {mag} near {place}."
         out.append(
             _record_base(
@@ -213,6 +215,7 @@ def _parse_fema(run_id: str, source: LiveSource, retrieved_at_utc: str, payload:
         incident_type = item.get("incidentType") or "Disaster"
         declaration_title = item.get("declarationTitle") or incident_type
         county = item.get("designatedArea") or item.get("placeCode") or "Unknown county/area"
+        county = re.sub(r"\s*\(County\)", " County", str(county))  # FEMA writes "Bay (County)"
         date = item.get("declarationDate")
         disaster_number = item.get("disasterNumber") or i
         event_id = f"live_fema_{disaster_number}"

@@ -136,6 +136,18 @@ class ConflictAndTestAlertTests(unittest.TestCase):
         self.assertEqual([r["source_metadata"]["noaa_event"] for r in out], ["Flood Warning"])
         self.assertEqual(out[0]["source_metadata"]["noaa_status"], "Actual")
 
+    def test_parsers_clean_usgs_ids_and_fema_county_names(self):
+        from src.crisis.live_evidence import LIVE_SOURCES, _parse_fema, _parse_usgs
+        by_id = {s.source_id: s for s in LIVE_SOURCES}
+        quake = {"id": "ak1", "properties": {"ids": ",ak2026abc,", "place": "5 km N of Willow, Alaska", "mag": 2.0}}
+        out = _parse_usgs("run", by_id["usgs_eq"], NOW, {"features": [quake]})
+        self.assertEqual(out[0]["event_id"], "live_usgs_ak2026abc")
+        fema = {"DisasterDeclarationsSummaries": [{"disasterNumber": 4955, "state": "FL", "incidentType": "Hurricane",
+                                                   "declarationTitle": "HURRICANE ISAIAS",
+                                                   "designatedArea": "Calhoun (County)"}]}
+        out = _parse_fema("run", by_id["fema_disasters"], NOW, fema)
+        self.assertEqual(out[0]["location_name"], "Calhoun County, FL")
+
 
 class SafetyFeatureTests(unittest.TestCase):
     def test_invented_place_in_answer_falls_back(self):

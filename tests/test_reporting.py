@@ -64,6 +64,15 @@ class ComparisonTests(unittest.TestCase):
     def test_no_changes(self):
         self.assertFalse(compare_briefings(PREVIOUS, PREVIOUS)["has_changes"])
 
+    def test_briefing_without_conflicts_key_does_not_crash(self):
+        """Briefings saved before conflict reporting was added have no 'conflicts' key."""
+        old = json.loads(json.dumps(CURRENT))
+        for e in old["events"]:
+            del e["conflicts"]
+        report = build_situation_report(old, old)
+        self.assertEqual(report["counts"]["events"], 2)
+        self.assertFalse(report["changes"]["has_changes"])
+
 
 class SituationReportTests(unittest.TestCase):
     def setUp(self):
