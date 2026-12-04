@@ -9,19 +9,27 @@ Your team does not need to include every experimental prompt, but the appendix s
 
 **Public Catastrophic Crisis Briefing Assistant · AAI-530 Group 6**
 
-This appendix covers the LLM layer (`src/crisis/briefing.py`, `src/crisis/prompts.py`). Situation reports, safety checks and the approval gate (Reema Eid) and the dashboard and end-to-end tests (Glen Salazar) are documented in `docs/briefing-analysis-and-safety.md` and the README.
+This appendix has three parts, one per component that shapes or checks the assistant's behavior:
 
-**Conditions for every result below:** model `claude-haiku-5-5` through the Anthropic API, live data pulled on 2026-11-17 (`data/live/validated-output-live_20261117_213530Z.json`), 8-question test set, one run per prompt version unless stated. All results come from this one model and one day's data, so they show tendencies and are not proof.
+- **Sections A to G: the LLM layer** (Jasmine Duong): `src/crisis/briefing.py`, `src/crisis/prompts.py`.
+- **Section H: crisis analysis, briefing templates and release safeguards** (Reema Eid): `src/crisis/reporting.py`.
+- **Section I: the dashboard, integration and end-to-end tests** (Glen Salazar): `app.py`, `tests/test_ui_and_e2e.py`.
+
+Data acquisition and verification (Nikita Saran) is documented in `docs/verification-policy.md`, `docs/decision-logic.md` and `tests/test-matrix.md`.
+
+**Conditions for the LLM results in sections A to G:** model `claude-haiku-5-5` through the Anthropic API, live data pulled on 2026-11-17 (`data/live/validated-output-live_20261117_213530Z.json`), 8-question test set, one run per prompt version unless stated. All of these results come from this one model and one day's data, so they show tendencies and are not proof. The conditions for sections H and I are stated in those sections.
 
 | Section | Contents |
 |---|---|
-| A | System instructions and prompts |
-| B | Test cases |
-| C | Evaluation criteria |
-| D | Results |
-| E | Selected outputs |
-| F | Revision log: what testing found and what changed |
-| G | Limitations of this evaluation, and how to reproduce |
+| A | System instructions and prompts (LLM layer) |
+| B | Test cases (LLM layer) |
+| C | Evaluation criteria (LLM layer) |
+| D | Results (LLM layer) |
+| E | Selected outputs (LLM layer) |
+| F | Revision log: what testing found and what changed (LLM layer) |
+| G | Limitations of the LLM evaluation, and how to reproduce |
+| H | Reporting and safety layer: templates, test cases, criteria, outputs, revisions |
+| I | Dashboard and end-to-end tests: controls, test cases, criteria, outputs, revisions |
 
 ---
 
@@ -119,7 +127,7 @@ Each question has an expected outcome, so the model can be scored on answering o
 
 Question 5 replaced an earlier question that mixed two meanings (see F, row 9).
 
-### B2. Unit tests (`tests/test_briefing.py`, 30 tests, no API key needed)
+### B2. Unit tests (`tests/test_briefing.py`, 32 tests, no API key needed)
 
 The tests use a fake model that returns fixed replies, so they can check how the code reacts to good and bad model output.
 
@@ -132,7 +140,7 @@ The tests use a fake model that returns fixed replies, so they can check how the
 | Review and disclosure | Every output carries `requires_human_review` and the disclosure line. |
 | Conflicts | Conflicts are shown and flagged for review, and answers report the conflicts of the records they cite. |
 | Questions | An unanswerable question reports its information gap. Answers cite sources. The area template and the prompt version reach the prompt. |
-| Backends | A custom backend loads by name. `anthropic:<model>` sets the model. The `.env` loader sets missing values and keeps existing ones. |
+| Backends | A custom backend loads by name. `anthropic:<model>` sets the model. The built-in `offline` backend needs no key, passes the grounding checks, and declines when given no records. The `.env` loader sets missing values and keeps existing ones. |
 | Consistency and metrics | The consistency check separates a stable model from a flapping one. The experiment metrics are computed correctly. |
 | Parsers | The NOAA parser drops non-`Actual` alerts. USGS IDs and FEMA county names are cleaned. |
 
@@ -335,7 +343,7 @@ The v1 to v3 runs often included text like *"the records do not confirm which al
 
 ---
 
-## G. Limitations of this evaluation, and how to reproduce
+## G. Limitations of the LLM evaluation, and how to reproduce
 
 **Limitations**
 - One model (Haiku 5.5), one day's data, 8 questions, and one run per version in the comparison. Differences of a question or two are within noise, and the results may not hold for other models.
@@ -350,3 +358,247 @@ python tests/run_prompt_experiment.py --versions v1 v2 v3 v4 v5   # prompt compa
 python -m unittest tests.test_briefing                     # unit tests (no API key needed)
 ```
 The consistency check is section 7 of `notebooks/briefing-demo.ipynb` (`RUN_CONSISTENCY = True`). Results vary slightly from run to run, and old saved data may contain few current events because expired alerts are dropped.
+
+---
+
+## H. Crisis analysis, briefing templates and release safeguards (Reema Eid)
+
+Code: `src/crisis/reporting.py` · Tests: `tests/test_reporting.py` (30 tests) · Runner: `tests/run_reporting.py` · Demo: `notebooks/briefing-analysis-demo.ipynb` · Documentation: `docs/briefing-analysis-and-safety.md`
+
+This layer takes the grounded briefings from the LLM layer and turns them into a situation report, an executive briefing and a public statement draft, and it controls whether anything can be released. It makes **no LLM calls**, so it has no model prompts. Its "instructions" are fixed text templates and rules. The same input always produces the same output, and every number in a draft can be traced to a verified source.
+
+### H1. Instructions and templates
+
+**Public statement templates** (`_statement_lines`, `draft_public_statement`). The statement is built from these sentences, not from free text, so it cannot introduce a new claim:
+
+| Situation | Template |
+|---|---|
+| Confirmed event | `{sources} confirm {a/an} {event type} {near/affecting} {location}.` |
+| Preliminary event | `Preliminary information from {sources} indicates {a/an} {event type} {near/affecting} {location}.` |
+| Verified figure exists | `Verified reports state {number} casualties.` / `... people affected.` |
+| No verified casualty figure | `No casualty figures have been confirmed.` |
+| Official guidance in the records | `Official guidance for the area: {actions}.` |
+| More events than the limit (default 5) | `Officials are also monitoring {N} other lower-priority alerts and reports.` |
+| Conflicting event | `Reports about {places} differ between sources. Officials are verifying the details and will share an update when they are confirmed.` |
+| No usable events | `There is no verified information to share at this time.` (adds `for {area}` when an area filter is set) |
+| Closing line | `We will provide updates as verified information becomes available.` |
+
+**Statement rules:**
+1. Confirmed events are attributed to their source. Preliminary events are hedged.
+2. Conflicting events are never described as fact. Conflicting overrides confirmed, so a confirmed record that another source contradicts is not shown as settled.
+3. Casualty and population numbers appear only if the briefing step verified them (structured field or exact source quote).
+4. Confirmed events come first, then priority events. At most five events are described, and the rest are counted.
+5. An optional `area` setting limits the statement to events whose location matches.
+
+**Executive briefing template** (`render_executive_briefing`, fixed order): draft banner and disclosure, Bottom line, Priority events, Changes since last briefing, Confirmed information, Preliminary information (attribute to source; may change), Conflicting reports (do not state as fact), Information not available, For the reviewer.
+
+**Human approval procedure:** a draft starts as `pending_review`. Approval needs a named reviewer and records a SHA-256 hash of the exact text. A rejection needs a reason. Any edit cancels approval and re-runs the safety check. Release refuses unless the draft is approved, the text still matches the approved hash, and the safety check passes at that moment. Every action is kept in the draft's history and can be appended to a JSONL audit log.
+
+### H2. Test cases (`tests/test_reporting.py`, 30 tests, no API key needed)
+
+| Group | Tests | What they check |
+|---|---|---|
+| Comparison with the previous update | 7 | First briefing has nothing to compare. New and ended events, status changes and per-type trends are detected. New conflicts are reported. Figure changes use verified numbers only. Long change lists are shortened. No changes is reported as such. A briefing saved before conflict reporting existed does not crash. |
+| Situation report | 6 | Events are grouped by certainty. Conflicting overrides confirmed. Information gaps and priorities are listed. The report always requires human review. The Markdown has every template section. An empty briefing works. |
+| Public statement | 5 | Statements are hedged and pass the safety check. The area filter works. The "N other alerts" count is allowed. Conflicting events are not stated as fact. Verified figures are included. |
+| Safety checks | 5 | Invented casualty figures are blocked. Vague estimates ("dozens of people") are blocked. Other unsourced numbers are blocked. A verified figure is allowed. Preliminary information produces a warning. |
+| Human approval | 7 | Release without approval fails. Approve then release works. An edit after approval resets approval. Tampering after approval is caught by the hash. An unsafe draft cannot be approved. A reviewer name and a rejection reason are required. The audit log is written. |
+
+### H3. Evaluation criteria
+
+Each test is pass or fail on an exact assertion. The safety check applies these criteria to any text:
+
+| Result | Rule |
+|---|---|
+| **Blocking** (the draft cannot be approved or released) | A number in a sentence about harm to people (killed, dead, injured, missing, displaced, evacuated, people, residents and similar) that is not a verified casualty or population figure |
+| **Blocking** | A vague harm estimate such as "dozens of people" or "hundreds of victims" |
+| **Blocking** | Any other number that does not appear in the verified material |
+| **Warning** (shown to the reviewer) | The draft contains preliminary information, sources conflict on an event, or no verified casualty or population figures exist |
+
+The checks run on the generated draft, again after every human edit, and again at release.
+
+### H4. Results
+
+All 30 tests pass (70 tests pass across the briefing, reporting and end-to-end test files).
+
+**Safety check on sample sentences** (run against the report in H5):
+
+| Sentence | Result | Reason given |
+|---|---|---|
+| "Flooding has killed 12 people in Bay County." | Blocked | unverified casualty/population figure '12' |
+| "Dozens of people are injured." | Blocked | vague estimate 'Dozens of people' is not a verified figure |
+| "Shelters open at 9 locations." | Blocked | number '9' is not in the verified sources |
+| "Officials report 3 casualties." | Blocked | unverified casualty/population figure '3' |
+| "1500 residents were displaced." | Blocked | unverified casualty/population figure '1500' |
+| "Stay safe." | Passed | no numbers |
+
+These are chosen examples, not a measured accuracy. The check has known gaps (H7).
+
+### H5. Selected outputs
+
+**How these were produced:** `reporting.py` was run on briefings built from two saved live pulls (2026-11-16 23:21 UTC as the previous briefing, 2026-11-17 21:35 UTC as the current one). The offline backend was used, so event text is each source's own text, not model-written text. The alert-expiry check was switched off for this one run because those alerts have since expired. Source-text excerpts are shortened with `[...]`.
+
+**Comparison with the previous update**
+```
+- 6 new events, including: weather alert | Florida Bay including Barnes Sound, Blackwater Sound, and Buttonwood Sound, [...] and 13 more; [...]
+- 6 ended events, including: declared emergency | Calhoun (County), FL, Holmes (County), FL, Gulf (County), FL and 5 more; [...]
+- declared emergency: 1 -> 0 active (decreasing)
+- weather alert: 5 -> 6 active (increasing)
+```
+The "(County)" wording is in the earlier pull, which predates a later parser fix. The six "new" and six "ended" events show the event-matching limitation described in H7: the two pulls reported different NOAA alert IDs.
+
+**Executive briefing (excerpt)**
+```
+# Executive Crisis Briefing
+> DRAFT: requires human review before any public use. AI-generated from verified sources. A person must
+> review this before public release.
+
+## Bottom line
+6 active event(s): 6 priority, 0 confirmed, 4 preliminary, 2 with conflicting sources.
+
+## Priority events
+- weather alert | Gulf of America including Dry Tortugas and Rebecca Shoal Channel: high-severity NOAA alert (Special Marine Warning)
+- weather alert | Point Piedras Blancas to Point Sal westward out to 10 NM: NOAA alert update; sources conflict
+[...]
+
+## Preliminary information (attribute to source; may change)
+- **weather alert | Gulf of America including Dry Tortugas and Rebecca Shoal Channel** _(preliminary)_
+  - NOAA alert 'Special Marine Warning' for Gulf of America including Dry Tortugas and Rebecca Shoal Channel.
+  - Figures: casualties: not reported; affected population: not reported
+  - Sources: NOAA National Weather Service Alerts (latest 2026-11-17T21:32:00Z)
+```
+
+**Public statement draft (first paragraph and safety result)**
+```
+Preliminary information from NOAA National Weather Service Alerts indicates a weather alert affecting
+Gulf of America including Dry Tortugas and Rebecca Shoal Channel. No casualty figures have been confirmed.
+[...]
+Safety: passed. Warnings: contains preliminary information; sources conflict on at least one event;
+no verified casualty or population figures exist for these events.
+```
+
+**Approval flow** (a reviewer approves, an editor changes the text, the approval is cancelled, the reviewer approves again, release succeeds):
+```
+release before approval        -> blocked: "draft is pending_review, not approved"
+approve (Jane Doe)             -> state: approved
+edit (Comms Lead)              -> state: pending_review, approved_sha256: None
+approve again (Jane Doe)       -> state: approved
+release (Jane Doe)             -> state: released
+history: created:system, approved:Jane Doe, edited:Comms Lead, approved:Jane Doe, released:Jane Doe
+```
+
+### H6. Revision log
+
+| # | What was found | What changed | Evidence |
+|---|---|---|---|
+| 1 | In the 2026-11-11 snapshots, a NOAA alert update showed as one ended event plus one new event, because NOAA issues a new alert ID when it updates an alert | Events are matched by `event_id`. The behavior is documented as a limitation, with matching on `canonical_event_id` as the future fix | `docs/briefing-analysis-and-safety.md`, H5 |
+| 2 | A NOAA `KEEPALIVE` heartbeat message appeared as an event in the snapshots | Documented as a data-pipeline issue. The pipeline parser now keeps only `Actual` alerts, which drops it, so the limitation note was removed | `docs/briefing-analysis-and-safety.md`, parser test in `tests/test_briefing.py` |
+| 3 | When the model's call failed and the fallback text was used, an event had no locations | `build_situation_report` accepts the verified batch and fills locations from the records' own location field | `reporting.py` (`_location`), situation report tests |
+| 4 | NOAA joins many zones with ";", producing very long location headings | Locations are split, de-duplicated and capped at three, then "and N more" | `reporting.py` (`_location`) |
+| 5 | A confirmed record contradicted by another source must not read as settled fact | Status `conflicting` overrides `confirmed` in reports and statements | Test: conflict overrides confirmed |
+| 6 | The sentence "Officials are also monitoring N other alerts" contains a number that is in no source, so it would trip the unsourced-number check | The count of overflow events is explicitly allowed as the one computed number | Test: overflow count passes safety |
+| 7 | Briefings saved before conflict reporting existed crashed the comparison and the report (`KeyError: 'conflicts'`) | Missing conflict data is treated as "no conflict" | Test: briefing without a conflicts key does not crash |
+
+### H7. Limitations
+
+- Numbers written as words ("twelve people") are not caught by the casualty check.
+- Events are matched by `event_id`, so a NOAA alert update can appear as one ended and one new event.
+- Trends are counts of active events per type. With snapshots minutes apart they mostly reflect alert turnover, not real escalation.
+- Alerts that cover many zones produce very long event names in the headings.
+- The safety check blocks unverified numbers and vague estimates, but it cannot judge whether a sentence without numbers is misleading. Human review remains the final safeguard.
+- Usefulness of the reports to executives has not been rated by people.
+
+---
+
+## I. Dashboard, integration and end-to-end tests (Glen Salazar)
+
+Code: `app.py` (Streamlit dashboard) · Tests: `tests/test_ui_and_e2e.py` (8 tests) · Documentation: the dashboard section of `README.md`
+
+The dashboard connects the other components: live data from the pipeline, grounded Q&A and briefings from the LLM layer, and reports, safety checks and approval from the reporting layer. It has no model prompts of its own. Its role in shaping model behavior is the controls it gives the user and the approval gate it enforces.
+
+### I1. Controls and instructions in the dashboard
+
+| Control | What it does |
+|---|---|
+| Fetch Live USGS / NOAA / FEMA | Runs the live evidence bundle and loads the new validated batch |
+| Load a saved batch or saved briefing | Reuses earlier data, and loads the previous briefing for comparison |
+| Prompt version (v1 to v5) | Chooses the system instructions, defaulting to the code default (v5) |
+| `CRISIS_LLM` override | Chooses the model or backend without editing code |
+| Offline Demo Mode | Uses the built-in `offline` backend: no key and no model, each answer shows a verified record's own text |
+| Question template or free-form question | Chooses one of the six templates (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`) or a free question. `area_actions` takes a target area |
+| Max events and optional area focus | Limits the briefing size and narrows the public draft to one area |
+| Approval gate: Save Edits, Approve, Reject, Release | Reviewer name required. Approve and Release are disabled when the safety check fails or when there are unsaved edits. Rejection needs a reason. Every action is written to `logs/approval-audit.jsonl` |
+
+Each answer shows its sources with timestamps, conflict warnings, information gaps and the disclosure line. The four tabs are: real-time crisis feed, executive Q&A chatbot, briefings and trends (with a downloadable Markdown briefing), and the human approval and release gate.
+
+### I2. Test cases (`tests/test_ui_and_e2e.py`, 8 tests, no API key needed)
+
+The tests call the same functions the dashboard calls, with a fake model and a batch of current records built in code on every run.
+
+| Test | What it checks |
+|---|---|
+| 01 Input selection | Only confirmed and preliminary, non-superseded records are used. Unverified and superseded records are excluded |
+| 02 Chatbot answer | An answer comes from the model, cites its sources, and carries the review flag and disclosure |
+| 03 Empty batch | With no records, the system refuses and makes no model call |
+| 04 Briefing to report | A briefing becomes a situation report and an executive Markdown briefing with the expected content |
+| 05 Approval gate | Release before approval fails. A made-up casualty figure fails the safety check and cannot be approved. A clean draft can be approved. An edit after approval resets it. After re-approval, release succeeds and is logged |
+| 06 Rejection | Rejecting needs a reason and clears approval |
+| 07 Ungrounded model output | If the model names a place no record mentions, the answer falls back to source text and is flagged |
+| 08 Offline demo backend | With no key and no model, a briefing, a report and a draft that passes the safety check are produced |
+
+### I3. Evaluation criteria
+
+Each test is pass or fail on exact assertions at every step of the chain (verified batch, briefing or answer, situation report, draft, approval, release). The criteria that matter most for safety:
+- Nothing can be released without a named approval of the exact text.
+- A made-up casualty figure is blocked before it can be approved.
+- A model answer that fails the grounding checks is replaced by source text and flagged.
+- Every answer carries the review flag and the disclosure line.
+- The flow works without an API key (offline mode).
+
+### I4. Results
+
+All 8 tests pass. In total, 70 tests pass across the briefing, reporting and end-to-end test files, and all three files run in CI:
+```
+test_01_select_input_records_filters_to_safe_statuses ... ok
+test_02_executive_chatbot_qa_returns_sources_and_review_flag ... ok
+test_03_empty_batch_refuses_gracefully ... ok
+test_04_end_to_end_briefing_to_situation_report_and_markdown ... ok
+test_05_hitl_gate_blocks_unapproved_release_and_resets_on_edit ... ok
+test_06_reject_requires_reason_and_logs_state ... ok
+test_07_ungrounded_model_output_falls_back_and_is_flagged ... ok
+test_08_offline_demo_backend_runs_the_whole_chain_without_a_key ... ok
+Ran 8 tests ... OK
+```
+
+### I5. Selected outputs
+
+Offline Demo Mode produces briefings with no key (`python tests/run_briefing.py --llm offline` on two current test records; `[!]` marks an important event):
+```
+[!] preliminary NOAA alert 'Flood Warning' for Bay County, FL.
+[!] preliminary USGS reports earthquake magnitude 6.1 near Salamatof, Alaska.
+```
+The report built from them passed the public-draft safety check, and the draft was saved as `pending_review`.
+
+The approval gate's states, as the dashboard shows them: `pending_review` (pending human review), `approved` (ready for release), `rejected`, and `released`. Example transcripts are in section H5.
+
+No dashboard screenshots are included. The tests exercise the functions behind the dashboard, not the Streamlit screens.
+
+### I6. Revision log
+
+| # | What was found | What changed |
+|---|---|---|
+| 1 | The dashboard file was uploaded as `app (1).py`, then renamed `App.py`, while its own instructions said `streamlit run app.py`, which fails on case-sensitive systems | Renamed to `app.py`, and the README updated to match |
+| 2 | In review, Offline Demo Mode returned model output in a shape the briefing code rejected, so answers fell back to an error or source text and never showed demo text | A built-in `offline` backend (`briefing.offline_llm`) now returns schema-valid output the grounding checks accept. The dashboard and the scripts use it |
+| 3 | The end-to-end tests used that same invalid output and passed anyway, because they only checked that keys existed | Tests now use a schema-correct fake model and assert on the content: sources, answer source, report counts, template sections |
+| 4 | The tests ran on the saved sample file. That file's alerts have expired, so the briefing contained zero events and the tests checked an empty chain | Tests build a batch of current records in code on every run |
+| 5 | The main approval check sat inside an `if` on the draft's safety result, so a failure would silently skip it | The assertion is now unconditional |
+| 6 | The end-to-end tests were not run by continuous integration | Added to `.github/workflows/validation.yml` |
+| 7 | Nothing tested the fallback or offline paths | Added tests 07 and 08. Test 08 also exposed a bug in the place-name check: a closing quote after a name, as in 'Flood Warning', was read as an unknown word. That was fixed in the LLM layer |
+
+### I7. Limitations
+
+- The tests use a fake model, so they check the flow and the safeguards, not the quality of real model answers.
+- The Streamlit screens are not driven by automated tests, and no screenshots are included.
+- Offline Demo Mode is not a language model. It shows source text, so it demonstrates the flow but not the quality of the model's summaries.
+- The dashboard's "Reported Casualties" figure on the crisis feed tab adds up the `casualties_reported` field from the raw records, without the grounding checks that apply to model output, and records for the same event could be counted twice.
+- Usefulness to executives has not been rated by people.

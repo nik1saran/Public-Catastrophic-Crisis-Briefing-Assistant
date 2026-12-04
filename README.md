@@ -41,7 +41,7 @@ Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&
 - **Provider and SDK:** the Anthropic API, called through the official `anthropic` Python SDK (version 1.16.0 or later). Requests use structured JSON output, so every answer arrives in a fixed schema (casualties, affected population, locations, emergency actions, summary, information gaps, cited records).
 - **Default model:** `claude-haiku-5-5`.
 - **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** 
-- **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
+- **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, `offline` (no key and no model: shows a verified record's own text, for demos and tests), or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
 - **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v5`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
 - **Grounding:** the model may use only the verified records it is given. Code then checks every fact (a record ID plus a verbatim quote, numbers compared against the sources, place names checked against the sources) and falls back to the source's own text when a check fails. The reporting step makes no LLM calls.
 
@@ -53,7 +53,7 @@ Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&
 | Python 3.12 | Everything | All steps |
 | `anthropic` package (in `requirements.txt`) | LLM calls | Briefings and Q&A |
 | Anthropic API key | LLM calls | Briefings, Q&A, dashboard live mode, prompt experiments |
-| `streamlit` (in `requirements.txt`) | Dashboard | `App.py` |
+| `streamlit` (in `requirements.txt`) | Dashboard | `app.py` |
 | `ipykernel` (in `requirements.txt`) | Notebooks | Notebooks only |
 | Internet access | Fetching USGS, NOAA and FEMA data (public, no keys) | Live data pull |
 
@@ -65,7 +65,7 @@ The data pipeline and the reporting step use only the Python standard library. T
 ```
 Public-Catastrophic-Crisis-Briefing-Assistant/
 ├── README.md
-├── App.py                                # Streamlit dashboard: feed, chatbot, briefings, approval gate
+├── app.py                                # Streamlit dashboard: feed, chatbot, briefings, approval gate
 ├── requirements.txt                      # anthropic SDK, streamlit (dashboard), ipykernel (notebooks)
 ├── .gitignore                            # excludes .env (API key)
 ├── .github/
@@ -222,7 +222,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-> **Offline Demo Mode:** If `ANTHROPIC_API_KEY` is not set, toggle **Offline Demo Mode** in the sidebar to inspect `data/sample-validated-output.json` (or saved `data/live/` batches), run the Q&A and situation-report flows, and test the Human-in-the-Loop (HITL) release gate without live API calls.
+> **Offline Demo Mode:** it is on by default when `ANTHROPIC_API_KEY` is not set. No API key or model is used: answers and briefings show each event's own verified source text instead of a model-written summary, so you can still try the Q&A, situation-report and Human-in-the-Loop (HITL) release flows without live API calls. Click **Fetch Live USGS / NOAA / FEMA** first (internet needed, no key). Saved batches and the sample file may contain no current events, because expired alerts are dropped.
 
 #### UI & Integration Files (Team Member 4 — Glen Salazar)
 
@@ -231,15 +231,15 @@ streamlit run app.py
   - **Tab 2 (Executive Q&A Chatbot):** Free-form and template-guided Q&A (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`) across prompt versions `v1`–`v5`, surfacing cited sources, conflict warnings, and `information_gaps`.
   - **Tab 3 (Executive Briefings & Trends):** Generates situation reports, cross-run trend diffs, verified casualty tables, and downloadable Markdown executive briefings (`data/reports/`).
   - **Tab 4 (Human Approval & Release Gate):** Enforces `check_release_safety`, SHA-256 content integrity hashing, named reviewer approval/rejection, automatic `pending_review` reset on post-approval edits, and append-only audit logging (`logs/approval-audit.jsonl`).
-- `tests/test_ui_and_e2e.py` — Offline end-to-end integration and HITL safety test suite (`unittest`) verifying record filtering, chatbot Q&A, empty-batch refusal, briefing-to-report chaining, unverified casualty blocking, and post-edit approval resets.
+- `tests/test_ui_and_e2e.py` — Offline end-to-end integration and HITL safety test suite (`unittest`) using a fake model and records built in code, so the tests always have current events. They verify record filtering, chatbot Q&A with sources and the review flag, empty-batch refusal, briefing-to-report chaining, fallback when the model names an ungrounded place, the offline demo backend, a made-up casualty figure being blocked, and approval resets after edits.
 
 #### Running the End-to-End Integration & HITL Tests
 
 ```bash
-python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
+python -m unittest tests.test_ui_and_e2e -v
 ```
 
-CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs. It does not currently run `tests/test_ui_and_e2e.py`.
+CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, the end-to-end tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs.
 
 
 ## For instructors: reviewing and running the project
@@ -248,12 +248,14 @@ CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting t
 1. `pip install -r requirements.txt`
 2. Run the three test commands above. They cover the grounding checks, the reporting and safety checks, and the approval and release flow.
 3. `python tests/run_live_evidence.py` pulls and verifies live public data (internet needed, no key).
-4. Read `docs/briefing-analysis-and-safety.md`, `docs/data-schema.md` and `docs/verification-policy.md` for how information is verified, grounded and released.
+4. `python tests/run_briefing.py --llm offline`, then `python tests/run_reporting.py`, builds a briefing and a situation report with no key. The offline backend shows each event's own source text instead of a model summary.
+5. `streamlit run app.py` and leave **Offline Demo Mode** on to try the dashboard and approval gate.
+6. Read `docs/briefing-analysis-and-safety.md`, `docs/data-schema.md` and `docs/verification-policy.md` for how information is verified, grounded and released.
 
 **With an API key** (add it to `.env`; each call is a real, billed API request):
 1. `python tests/run_live_evidence.py`, then `python tests/run_briefing.py --llm anthropic:claude-haiku-5-5 --max-events 3` (a small, inexpensive run).
 2. `python tests/run_reporting.py`, then open the files it writes in `data/reports/`.
-3. `streamlit run App.py` to use the dashboard end to end.
+3. `streamlit run app.py` and turn **Offline Demo Mode** off to use the dashboard end to end with the model.
 4. Open `notebooks/briefing-demo.ipynb` to see the briefings, the consistency check and the prompt-version comparison. Both `RUN_CONSISTENCY` and `RUN_COMPARISON` are `True` in the committed notebook and make many calls, so set them to `False` for a quick look.
 
 **Where the evidence is:**
@@ -317,7 +319,7 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 ## Reporting Layer and Dashboard
 * Trends mostly reflect alert turnover, not real escalation, when snapshots are minutes apart.
 * Alerts that cover many zones produce very long event names.
-* The dashboard's "Offline Demo Mode" does not currently return demo text. Its mock LLM output does not match the briefing schema, so answers fall back to the source text or an error message.
+* The dashboard's Offline Demo Mode is not a language model. It shows each event's own source text, so it demonstrates the flow but not the quality of the model's summaries. The end-to-end tests also use a fake model, so they check the flow and the safeguards, not the quality of real model answers.
 
 
 ## AI use disclosure
