@@ -45,6 +45,7 @@ This matrix validates data acquisition and verification outputs for quality:
 | QG-04 | Freshness precedence | Validate supersession linkage in stale-vs-fresh tests | Correct active record precedence |
 | QG-05 | Deterministic outputs | Re-evaluate same input snapshot in repeated pass | Equivalent check outcomes |
 | QG-06 | Status and confidence validity | Check status enum and confidence range constraints | All records valid |
+| QG-07 | Lifecycle filtering and FEMA county retention | Check that FEMA disaster 4955 keeps at least two county-level records, and that no superseded or inactive record appears in `active_records` | All lifecycle checks pass |
 
 ## Result Logging Template
 

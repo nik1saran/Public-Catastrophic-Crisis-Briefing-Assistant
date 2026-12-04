@@ -56,6 +56,9 @@ Each row/object represents one normalized claim snapshot tied to a specific even
 | `source_metadata` | object | No | Source-specific structured fields | Preserves NOAA/FEMA/USGS details used by brief generation |
 | `fields_not_reported` | array[string] | No | Names of `*_reported` impact fields | Impact fields the source did not report (value is `null`). Downstream steps must say "not reported" for these, never estimate. |
 | `ingestion_run_id` | string | Yes | UUID/hash | Batch/run traceability key |
+| `ingestion_key` | string | Yes | SHA-256 hash | Idempotency key built from the event ID, source event ID, source name, source URL, publish time, location and claim text. Duplicate records within a run are dropped on this key |
+
+The optional fields `location_geo`, `country_code` and `infrastructure_impact` are part of the specification, but the live parsers do not populate them today, so they are absent from current output.
 
 ### `source_metadata` keys (consistent for every record from a given source)
 

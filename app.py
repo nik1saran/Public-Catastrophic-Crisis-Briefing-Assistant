@@ -28,6 +28,7 @@ from src.crisis.briefing import (
     build_briefing,
     get_llm,
     load_env,
+    offline_llm,
     select_input_records,
 )
 from src.crisis.live_evidence import run_live_evidence_bundle
@@ -82,30 +83,11 @@ def _list_saved_briefings() -> list[Path]:
     return sorted(BRIEFINGS_DIR.glob("briefing-*.json"), reverse=True)
 
 
-def _offline_demo_llm(system_prompt: str, user_prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
-    """Deterministic offline fallback when ANTHROPIC_API_KEY is not configured.
-
-    Allows instructors and reviewers to exercise the full UI, briefing flow,
-    and HITL approval gate without live API credentials.
-    """
-    return {
-        "casualties": "Not reported in offline demo mode (configure ANTHROPIC_API_KEY for live extraction).",
-        "affected_population": "See verified source records in the Real-Time Crisis Feed tab.",
-        "locations": "Refer to active verified USGS, NOAA, and FEMA records.",
-        "emergency_actions": "Follow official local emergency management, NOAA, USGS, and FEMA guidance.",
-        "summary": (
-            "Offline demo response: connect ANTHROPIC_API_KEY in .env to run live "
-            "Claude structured extraction against the active verified crisis batch."
-        ),
-        "answerable": True,
-        "information_gaps": ["Live LLM extraction disabled in offline demo mode."],
-        "cited_record_ids": [],
-    }
-
-
 def _resolve_llm(use_offline_demo: bool, model_override: str) -> Any:
+    # Offline demo mode uses briefing.offline_llm: no API key, no model. It shows the first verified record's
+    # own text, so the briefing, report and approval flow can be exercised without credentials.
     if use_offline_demo:
-        return _offline_demo_llm
+        return offline_llm
     spec = model_override.strip() or None
     return get_llm(spec)
 
@@ -190,7 +172,8 @@ def render_sidebar() -> tuple[bool, str, str]:
     use_offline_demo = st.sidebar.toggle(
         "Offline Demo Mode (no API calls)",
         value=not has_api_key,
-        help="Uses a deterministic mock LLM when ANTHROPIC_API_KEY is absent.",
+        help="No API key or model is used. Answers and briefings show a verified record's own text, so the "
+             "report and approval flow can be tried without credentials.",
     )
     if not has_api_key and not use_offline_demo:
         st.sidebar.error("ANTHROPIC_API_KEY is not set in .env or environment.")

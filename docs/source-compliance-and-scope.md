@@ -27,6 +27,8 @@ Reference links are maintained in `src/crisis/source_catalog.py`.
 2. If no Tier A is available -> use Tier B as preliminary only.
 3. Tier C can be retained as unverified signal only; never promoted to confirmed.
 
+Status: rule 3 is enforced in the pipeline (Tier C is always `unverified`). Rules 1 and 2 are the intended policy and are not automated yet: the live pull uses only USGS, NOAA and FEMA, and when a source fails it is recorded in the fetch log and the other sources still load.
+
 ## Data Retention and Purge
 - Keep run manifests for audit traceability.
 - Keep superseded records for timeline reconstruction.

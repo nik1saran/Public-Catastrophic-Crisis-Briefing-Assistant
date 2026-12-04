@@ -18,5 +18,6 @@
 
 ## Remaining Risks
 - Live API connectors require production hardening for auth/rate-limit quotas.
+- The live pull makes a single attempt per source with no retry, so a transient network error drops that source for the run (the failure is logged and the other sources still load).
 - Entity normalization for multilingual and cross-border location aliases remains iterative.
 - Semantic contradiction detection beyond structured fields requires additional NLP controls.

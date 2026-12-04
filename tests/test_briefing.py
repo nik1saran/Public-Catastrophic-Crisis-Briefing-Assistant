@@ -93,7 +93,8 @@ class PlaceCheckFalseRejectionTests(unittest.TestCase):
                      "Officials say that I should note Bay County.",       # pronoun
                      "Officials note flooding in Florida.",                # FL -> Florida
                      "Officials note data published 2026-11-17T21:35:30Z.",    # timestamp letters T and Z
-                     "Officials note the alert was issued at 21:35 UTC."):     # model writes UTC for Z
+                     "Officials note the alert was issued at 21:35 UTC.",      # model writes UTC for Z
+                     "Officials note the 'Small Craft Advisory' for Bay County."):  # closing quote after a name
             self.assertEqual(ungrounded_places(text, self.records), [], text)
 
     def test_invented_names_are_still_caught(self):
@@ -247,6 +248,20 @@ class BriefingTests(unittest.TestCase):
     def test_anthropic_spec_sets_model(self):
         with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test-key"}):
             self.assertEqual(get_llm("anthropic:claude-haiku-5-5").model, "claude-haiku-5-5")
+
+    def test_offline_backend_needs_no_key_and_passes_grounding(self):
+        with mock.patch.dict("os.environ", {}, clear=True):  # no API key anywhere
+            llm = get_llm("offline")
+            res = answer_question({"records": [rec("a")]}, "What is happening?", llm)
+        self.assertEqual(res["answer_source"], "llm")
+        self.assertEqual(res["answer"], "NOAA alert 'Flood Warning' for Bay County, FL.")
+        self.assertEqual(res["cited_record_ids"], ["a"])
+
+    def test_offline_backend_declines_when_given_no_records(self):
+        from src.crisis.briefing import offline_llm
+        out = offline_llm("system", "<records>\n\n</records>\n\nQuestion: anything", {})
+        self.assertFalse(out["answerable"])
+        self.assertEqual(out["cited_record_ids"], [])
 
     def test_only_safe_records_reach_llm(self):
         batch = {"records": [rec("ok"), rec("old", is_active=False), rec("unv", status="unverified"),

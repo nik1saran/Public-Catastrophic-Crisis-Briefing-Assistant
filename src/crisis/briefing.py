@@ -66,15 +66,33 @@ class AnthropicJSON:
         return json.loads(next(b.text for b in resp.content if b.type == "text"))
 
 
+def offline_llm(system: str, user: str, schema: dict) -> dict:
+    """Backend that needs no API key and no network, for demos and tests. It is NOT a language model: it ignores the
+    question and returns the first verified record's own text as the summary, citing that record. The reply follows
+    the schema and passes the grounding checks, so the whole pipeline (briefing, report, approval) can be exercised.
+    Select it with get_llm("offline")."""
+    first = re.search(r'<record id="([^"]+)"[^>]*>\n(.*?)\n</record>', user, re.S)
+    if not first:
+        return {"casualties": [], "affected_population": [], "locations": [], "emergency_actions": [],
+                "summary": "The verified sources provided do not report this.", "answerable": False,
+                "information_gaps": ["no verified records were provided"], "cited_record_ids": []}
+    return {"casualties": [], "affected_population": [], "locations": [], "emergency_actions": [],
+            "summary": first.group(2).split("\n")[0].strip(), "answerable": True,
+            "information_gaps": [], "cited_record_ids": [first.group(1)]}
+
+
 def get_llm(spec: str | None = None) -> LLMFn:
     """Pick a backend without editing code. spec (or env CRISIS_LLM):
       'anthropic'                  -> Claude with the default model (MODEL above)
       'anthropic:<model-id>'       -> Claude with that model
+      'offline'                    -> offline_llm: no API key needed, shows the first record's own text
       'package.module:factory'     -> your own backend: factory() returns a function
                                       (system: str, user: str, json_schema: dict) -> dict
     A custom backend must return JSON that follows json_schema; the grounding checks
     below apply to every backend, so unreliable output is rejected, not trusted."""
     spec = spec or os.environ.get("CRISIS_LLM", "anthropic")
+    if spec == "offline":
+        return offline_llm
     if spec == "anthropic" or spec.startswith("anthropic:"):
         return AnthropicJSON(spec.partition(":")[2] or MODEL)
     module, _, factory = spec.partition(":")
@@ -253,7 +271,7 @@ def ungrounded_places(text: str, records: list[dict]) -> list[str]:
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         for token in re.findall(r"[A-Za-z][A-Za-z'’-]*", sentence)[1:]:
             for part in token.split("-"):
-                part = re.sub(r"['’]s$", "", part)
+                part = re.sub(r"['’]s$", "", part).strip("'’")  # possessive, or a closing quote: 'Small Craft Advisory'
                 # One-letter "words" are fragments such as the T and Z in 2026-11-17T21:35:30Z, not names
                 if len(part) > 1 and part[0].isupper() and part not in _NOT_PLACES and not _in_sources(part, known):
                     found.add(part)

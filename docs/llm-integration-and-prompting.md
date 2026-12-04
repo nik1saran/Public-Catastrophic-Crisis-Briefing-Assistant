@@ -33,8 +33,9 @@ decide what is true. The pipeline decides what is verified, and the LLM may only
 4. The JSON reply is parsed and then checked against the source records before anything is shown.
 
 **Choosing a model without editing code.** A backend is any function `(system, user, schema) -> dict`. `get_llm(spec)`
-accepts `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for a different provider. The
-spec comes from the `--llm` option of the scripts, the `LLM` setting in the notebook, or `CRISIS_LLM` in `.env`.
+accepts `anthropic` (default model), `anthropic:<model-id>`, `offline` (no key and no model: shows a verified record's
+own text, used by the dashboard's Offline Demo Mode and by tests), or `package.module:factory` for a different
+provider. The spec comes from the `--llm` option of the scripts, the `LLM` setting in the notebook, or `CRISIS_LLM` in `.env`.
 
 **Why Haiku.** The prompt comparison, the consistency check and repeated reruns make many calls, so a cheaper and faster
 model kept testing affordable. It was not compared with other models, so no claim is made that it is better or worse
