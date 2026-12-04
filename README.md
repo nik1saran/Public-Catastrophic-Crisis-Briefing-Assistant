@@ -242,7 +242,7 @@ python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
 CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs. It does not currently run `tests/test_ui_and_e2e.py`.
 
 
-## For instructors: reviewing and running the project
+## Running the Project
 
 **Without an API key** (everything here uses fake LLMs or no LLM at all):
 1. `pip install -r requirements.txt`
