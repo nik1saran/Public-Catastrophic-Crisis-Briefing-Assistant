@@ -63,6 +63,8 @@ Hard blocks for `confirmed`:
 - Open conflict in casualties/location/timing/severity not resolved.
 - Missing attribution metadata.
 
+Implementation note: in the pipeline the score threshold decides. A single record from one Tier A source that is fresh, complete and conflict-free scores 0.35 + 0.20 + 0.05 = 0.60, which is `preliminary`. Reaching `confirmed` (0.80 or higher) needs corroboration from at least two other distinct sources, and even then only with the best freshness and completeness (0.35 + 0.25 + 0.20 + 0.05 = 0.85). Live data with one source per event is therefore almost always `preliminary`.
+
 ### Rule Set B - Preliminary
 Assign `preliminary` when:
 - Source is credible but evidence is incomplete or evolving, or
@@ -73,6 +75,7 @@ Assign `unverified` when any condition applies:
 - Single-source non-authoritative claim.
 - Contradictions are unresolved and materially impact interpretation.
 - Provenance/timeliness does not meet minimum quality threshold.
+- The record is no longer active: it has expired, been replaced by a newer revision from the same source, or passed the source's staleness window. The pipeline checks this first, before any score is used, so an inactive record is always `unverified`.
 
 ## Conflict Detection Logic
 
@@ -92,6 +95,8 @@ Flag codes:
 - `conflict_timing`
 - `conflict_severity`
 - `conflict_action_status`
+
+Implemented today: the pipeline compares `casualties_reported`, `injuries_reported`, `displaced_reported` and `location_name`, and produces `conflict_casualties`, `conflict_injuries`, `conflict_displaced` and `conflict_location`. The timing, severity and action-status codes (and `location_geo`) are part of the specification but are not detected yet. Two NOAA records grouped as one event but listing different zones, for example, produce `conflict_location` even when the difference is only wording.
 
 Conflict handling policy:
 - Preserve all conflicting values.

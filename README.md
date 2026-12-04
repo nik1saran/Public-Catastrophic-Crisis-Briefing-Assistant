@@ -315,6 +315,7 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 * Casualties and affected population are almost always "not reported", because the feeds rarely carry them. The system does not estimate them.
 * History between runs is not saved automatically. Comparison with the previous update works only when two briefings are kept in `data/briefings/`.
 * Data goes stale: alerts are rechecked for expiry when a briefing is generated, but nothing refreshes the data on its own.
+* The JSON schema (`schemas/verified-crisis-batch.schema.json`) does not declare every field the pipeline produces: `casualties_reported`, `injuries_reported`, `displaced_reported`, `missing_reported`, `affected_population_reported` and `ingestion_key` are missing. Validation still passes, because the schema allows extra fields, but it does not check the types of those fields. `docs/data-schema.md` describes them.
 
 ## Reporting Layer and Dashboard
 * Trends mostly reflect alert turnover, not real escalation, when snapshots are minutes apart.

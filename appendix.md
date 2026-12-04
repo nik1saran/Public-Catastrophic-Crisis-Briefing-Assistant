@@ -144,7 +144,7 @@ The tests use a fake model that returns fixed replies, so they can check how the
 | Consistency and metrics | The consistency check separates a stable model from a flapping one. The experiment metrics are computed correctly. |
 | Parsers | The NOAA parser drops non-`Actual` alerts. USGS IDs and FEMA county names are cleaned. |
 
-All 66 tests across the briefing, reporting and end-to-end test files pass.
+All 70 tests across the briefing, reporting and end-to-end test files pass.
 
 ---
 
