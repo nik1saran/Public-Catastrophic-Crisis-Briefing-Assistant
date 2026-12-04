@@ -39,8 +39,8 @@ Validated data  ──►  LLM briefing (Jasmine): grounded facts, summaries, Q&
 ## Model and API used
 
 - **Provider and SDK:** the Anthropic API, called through the official `anthropic` Python SDK (version 1.16.0 or later). Requests use structured JSON output, so every answer arrives in a fixed schema (casualties, affected population, locations, emergency actions, summary, information gaps, cited records).
-- **Default model:** `claude-haiku-5-5`. It is cheaper and faster, which suits the many calls in the prompt comparison and consistency runs. **All briefings, prompt comparisons and consistency results in this project were produced with Haiku 5.5.**
-- **Larger models:** `claude-opus-5-5` (or any other Claude model) can be selected as described below, but it has not been tested in this project, so the findings may not transfer to it.
+- **Default model:** `claude-haiku-5-5`.
+- **Model used for testing:** `claude-haiku-5-5`, chosen because it is cheaper and faster for the many calls in the prompt comparison and consistency runs. **All prompt comparisons and consistency results in this project come from Haiku 5.5.** 
 - **Changing the model:** no code edit is needed. Set `CRISIS_LLM` in `.env`, pass `--llm` to a script, or edit the `LLM` setting in the notebook. Accepted values are `anthropic` (default model), `anthropic:<model-id>`, or `package.module:factory` for your own backend (a function that takes `(system, user, schema)` and returns a dict).
 - **Prompt versions:** `src/crisis/prompts.py` holds five system-instruction versions (`v1` to `v5`) and the question templates. The default is `v5`. `v4` and `v5` each add one rule to the previous version, so the effect of each change can be measured.
 - **Grounding:** the model may use only the verified records it is given. Code then checks every fact (a record ID plus a verbatim quote, numbers compared against the sources, place names checked against the sources) and falls back to the source's own text when a check fails. The reporting step makes no LLM calls.
@@ -211,52 +211,32 @@ Writes `data/briefings/briefing-<run_id>.json`. Each briefing has one entry per 
 This step takes the grounded briefings from `briefing.py` and turns them into material an executive can use. It makes **no LLM calls**, so it needs no API key, the same input always gives the same report, and every number traces back to a verified source.
 
 ```bash
-# Uses the two newest files in data/briefings/ (newest = current, the one before = previous)
-python tests/run_reporting.py
+# 1. Install dependencies (ensure streamlit>=1.38.0 is listed in requirements.txt)
+pip install -r requirements.txt
 
-# Or name the files, and optionally narrow the public statement to one area
-python tests/run_reporting.py data/briefings/briefing-<run_id>.json \
-    --previous data/briefings/briefing-<older_run_id>.json \
-    --batch data/live/validated-output-live_<timestamp>.json \
-    --area "Bay County"
+# 2. Configure environment variables in .env (do NOT commit .env)
+# ANTHROPIC_API_KEY=your_anthropic_api_key
+# CRISIS_LLM=anthropic:claude-haiku-5-5 # optional override
+
+# 3. Launch the Streamlit Executive Dashboard & Chatbot
+streamlit run app.py
 ```
 
-Run `tests/run_briefing.py` first if `data/briefings/` is empty. The script prints what changed since the previous briefing and whether the public draft passed the safety checks, then writes three files to `data/reports/`:
+> **Offline Demo Mode:** If `ANTHROPIC_API_KEY` is not set, toggle **Offline Demo Mode** in the sidebar to inspect `data/sample-validated-output.json` (or saved `data/live/` batches), run the Q&A and situation-report flows, and test the Human-in-the-Loop (HITL) release gate without live API calls.
 
-- a **situation report** (JSON): events grouped as confirmed, preliminary or conflicting, plus priority events, information gaps and changes since the last update;
-- an **executive briefing** (Markdown): bottom line, priority events, changes, and what is not yet known;
-- a **public statement draft** (JSON), saved as `pending_review`. The script never releases anything.
+#### UI & Integration Files (Team Member 4 — Glen Salazar)
 
-**Safeguards:**
-- Confirmed facts are attributed to their source. Preliminary information is hedged. Conflicting reports are never stated as fact.
-- Casualty and population numbers appear only if they were verified. A draft is **blocked** if it contains an unverified number, a number about harm to people, or a vague estimate such as "dozens of victims".
-- Release needs a named reviewer. Approval records a hash of the exact text, any edit cancels the approval, and the safety checks run again at release.
-- Every action can be appended to a JSONL audit log.
+- `app.py` — Unified Streamlit Executive Crisis Briefing Dashboard & Chatbot connecting live ingestion (`src/crisis/live_evidence.py`), grounded LLM Q&A and briefing generation (`src/crisis/briefing.py`, `prompts.py`), and deterministic situation reporting and human approval gates (`src/crisis/reporting.py`).
+  - **Tab 1 (Real-Time Crisis Feed):** Displays active `confirmed` and `preliminary` records with clickable official source URLs, UTC publication/retrieval timestamps, casualty and affected-population figures, and conflict flags.
+  - **Tab 2 (Executive Q&A Chatbot):** Free-form and template-guided Q&A (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`) across prompt versions `v1`–`v5`, surfacing cited sources, conflict warnings, and `information_gaps`.
+  - **Tab 3 (Executive Briefings & Trends):** Generates situation reports, cross-run trend diffs, verified casualty tables, and downloadable Markdown executive briefings (`data/reports/`).
+  - **Tab 4 (Human Approval & Release Gate):** Enforces `check_release_safety`, SHA-256 content integrity hashing, named reviewer approval/rejection, automatic `pending_review` reset on post-approval edits, and append-only audit logging (`logs/approval-audit.jsonl`).
+- `tests/test_ui_and_e2e.py` — Offline end-to-end integration and HITL safety test suite (`unittest`) verifying record filtering, chatbot Q&A, empty-batch refusal, briefing-to-report chaining, unverified casualty blocking, and post-edit approval resets.
 
-`notebooks/briefing-analysis-demo.ipynb` walks through the full flow. `docs/briefing-analysis-and-safety.md` has the report fields, statement rules and known limitations, plus the list of functions the UI calls ("Functions for Person 4 (UI)").
-
-### 4. Dashboard
+#### Running the End-to-End Integration & HITL Tests
 
 ```bash
-streamlit run App.py
-```
-
-The dashboard has four tabs: the real-time crisis feed (sources, timestamps, statuses, conflicts), an executive Q&A chatbot, briefings with changes since the previous update, and the human approval and release gate. The sidebar fetches live data or loads a saved batch, and sets the model and prompt version. Live briefings and answers need `ANTHROPIC_API_KEY` in `.env`.
-
-### 5. Compare prompt versions (needs an API key)
-
-```bash
-python tests/run_prompt_experiment.py --versions v3 v4 v5
-```
-
-Asks every question in `tests/prompt_questions.json` under each version and prints how often the model answered or declined correctly, how much of what it said passed the grounding checks, and how often the fallback was used. Results are saved to `data/prompt_experiments/`.
-
-### Running the tests
-
-```bash
-python -m unittest tests.test_briefing tests.test_reporting tests.test_ui_and_e2e   # no API key needed
-python tests/run_validation.py                                                      # pipeline validation
-python tests/validate_schema.py                                                     # output vs JSON schema
+python -m unittest discover -s tests -p "test_ui_and_e2e.py" -v
 ```
 
 CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting tests, `run_validation.py` and `validate_schema.py` on every push to `main` and on pull requests that change code, tests, data, schemas or docs. It does not currently run `tests/test_ui_and_e2e.py`.
@@ -341,9 +321,7 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 
 
 ## AI use disclosure
-
-- **At runtime:** the LLM is Claude, accessed through the Anthropic API. Its output is checked by code (grounding checks, safety checks) and is always flagged for human review. It is never released automatically.
-- **During development:** AI coding assistance (Claude Code) was used to write much of the LLM briefing module, its tests and the demo notebook. Jasmine Duong directed the design, wrote and edited the prompt versions, ran the evaluations and reviewed the results.
+AI was used as an assistant to produce this project, its tasks included aiding in the creation of code, and checking project completeness.
 
 ## Ethical considerations
 
