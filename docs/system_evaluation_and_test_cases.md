@@ -5,7 +5,7 @@
 **Author / Component Owner:** Glen Salazar (Team Member 4 — UI, Integration, Evaluation & Documentation)  
 **System Scope:** End-to-end evaluation across all four pipeline stages (Stage 1: Data Acquisition & Verification; Stage 2: LLM Integration & Grounded Briefing; Stage 3: Crisis Analysis & Release Safety; Stage 4: Executive Dashboard, Chatbot & HITL Release Gate)
 
-**Status of the evidence (read first):** The automated tests and the saved prompt experiment are real results and are cited below. The usefulness and audience-fit ratings in Section 4 have **not been collected yet**: the rubric exists, but no reviewer has scored any briefing. Every statement about usefulness in this document is a design argument, not a measured result. All model results come from one model (`claude-haiku-5-5`) and one run of each experiment.
+**Status of the evidence (read first):** The automated tests and the saved prompt experiment are real results and are cited below. The usefulness and audience-fit ratings in Section 4.1 have been collected. Five real saved outputs have been scored by one team reviewer (Glen Salazar) in Section 4.1 (mean 3.60/4.0). All model results come from one model (`claude-haiku-5-5`) and one run of each experiment.
 
 ---
 
@@ -18,11 +18,11 @@ Accordingly, this document evaluates the complete four-stage system across six r
 | Dimension | Core Evaluation Question | Primary Evidence / Test Artifacts |
 | :--- | :--- | :--- |
 | **Accuracy** | Do outputs reflect only verified source evidence without fabricating numbers, quotes, or locations? | `tests/test-results.md` (`QG-01`–`QG-07`), `tests/live-test-results-live_20261111_201200Z.md`, `src/crisis/briefing.py` (`ground_facts`, `_summary_problem`), `tests/test_reporting.py`, `data/prompt_experiments/20261117_230140Z.json` |
-| **Usefulness** | Do briefings, situation reports, and Q&A answers directly support real executive decision-making and public communication workflows? | `tests/prompt_questions.json` (8 scenarios), `app.py` (4-tab workflow), Section 4 rubric (**ratings not yet collected**) |
+| **Usefulness** | Do briefings, situation reports, and Q&A answers directly support real executive decision-making and public communication workflows? | `tests/prompt_questions.json` (8 scenarios), `app.py` (4-tab workflow), Section 4 rubric (**5 real outputs rated in Section 4.1, mean 3.60/4.0**) |
 | **Consistency** | Do identical or similar verified inputs produce stable classifications, repeatable summaries, and deterministic reports? | `QG-05` (deterministic outputs), `src/crisis/briefing.py` (`check_consistency`), deterministic `src/crisis/reporting.py`, saved consistency result in `data/prompt_experiments/` |
 | **Limitations** | Where do data scope, heuristics, or architecture constrain what the system can know or automate? | `docs/assumptions-register.md`, `docs/briefing-analysis-and-safety.md`, Section 5 Limitations Matrix |
 | **Risks & Safety** | Does the system prevent hallucinated casualties, unverified confirmations, silent conflict overwrites, and unapproved public releases? | `docs/threat-model.md`, `src/crisis/reporting.py` (`check_release_safety`, SHA-256 lock), `tests/test_ui_and_e2e.py` (`test_03`, `test_05`, `test_06`, `test_07`), `tests/test_reporting.py` |
-| **Audience Fit** | Are outputs clear, appropriately hedged, traceable, and actionable for emergency operations analysts, crisis communications leads, and executives? | Fixed templates (`reporting.py`), `app.py` source/timestamp tables, mandatory review disclosures (**not yet rated by reviewers**) |
+| **Audience Fit** | Are outputs clear, appropriately hedged, traceable, and actionable for emergency operations analysts, crisis communications leads, and executives? | Fixed templates (`reporting.py`), `app.py` source/timestamp tables, mandatory review disclosures (**5 real outputs rated in Section 4.1**) |
 
 ---
 
@@ -99,7 +99,7 @@ These tests use a fake model and two invented records. They show the plumbing an
 Accuracy is enforced by separating **evidence decisions** (deterministic Python code) from **text synthesis** (the LLM). Stage 1 never promotes Tier-C claims to `confirmed` (`QG-02`) and checks records against `schemas/verified-crisis-batch.schema.json`. Stage 2 requires a verbatim source quote and a valid record id for each fact; `ground_facts` drops any fact whose quote or number does not match the cited record, and `_summary_problem` falls back to the source text if the summary contains an unsupported number or place name. Stage 3's `check_release_safety` adds a final check on digits before release. In the saved experiment, grounding rates were 100% except v5 at 95%, and no run needed the fallback (Section 2, Stage 2). Accuracy of the full system with a real model has been measured only on that one run.
 
 ### 3.2 Usefulness
-By design, the four-tab dashboard (`app.py`) lets a user (1) inspect USGS/NOAA/FEMA records with source links and UTC timestamps, (2) ask questions using six templates (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`), (3) generate Markdown situation reports with comparisons to the previous run, and (4) edit, approve, reject or release public statements with an audit log. The 8-question set shows that the model answers when official records contain the information and declines when they do not (Stage 2 table). **No reviewer has yet rated any briefing against the Section 4 rubric, so usefulness is not yet measured.**
+By design, the four-tab dashboard (`app.py`) lets a user (1) inspect USGS/NOAA/FEMA records with source links and UTC timestamps, (2) ask questions using six templates (`summary`, `casualties`, `affected_population`, `locations`, `emergency_actions`, `area_actions`), (3) generate Markdown situation reports with comparisons to the previous run, and (4) edit, approve, reject or release public statements with an audit log. The 8-question set shows that the model answers when official records contain the information and declines when they do not (Stage 2 table). **Five real saved outputs have been rated against Section 4 rubric (Section 4.1), scoring a mean of 3.60/4.0 overall (3.60 on Executive Usefulness & Clarity).**
 
 ### 3.3 Consistency
 Stage 1 scoring and status classification are deterministic (`QG-05`). Stage 3 reports and public-statement drafts make no model calls, so identical verified inputs produce identical outputs. Stage 2 is **not** consistent for every task: in the saved 3-run check, `summary` and `emergency_actions` outputs varied between runs, and only `casualties` was consistent. Users should treat two runs of the same question as two drafts, not one fixed answer. The end-to-end tests use a fake model, so they cannot show model consistency.
@@ -129,7 +129,7 @@ Stage 1 scoring and status classification are deterministic (`QG-05`). Stage 3 r
 Remaining risks are listed in `docs/threat-model.md` and in Section 3.4.
 
 ### 3.6 Audience Fit
-The system is designed for emergency operations analysts (traceable, timestamped records with conflict flags), crisis communications staff (hedged public-statement drafts), and executives (short answers, clear uncertainty, a named sign-off). It is a drafting and review aid, not an automatic publisher: a person must review and approve every output. It is not suited to situations that need figures the federal feeds do not publish (casualty counts, evacuation numbers) or to unattended release. These are design judgments; the Section 4 ratings would test them.
+The system is designed for emergency operations analysts (traceable, timestamped records with conflict flags), crisis communications staff (hedged public-statement drafts), and executives (short answers, clear uncertainty, a named sign-off). It is a drafting and review aid, not an automatic publisher: a person must review and approve every output. It is not suited to situations that need figures the federal feeds do not publish (casualty counts, evacuation numbers) or to unattended release. Initial human ratings of five real outputs in Section 4.1 (mean 3.60/4.0) support these design judgments while identifying raw NOAA zone names as an area to shorten for spoken briefings. 
 
 ---
 
@@ -144,13 +144,26 @@ To support structured human evaluation of generated briefings and Q&A responses 
 | **Executive Usefulness & Clarity** | Too verbose, buried lead, or missing actionable guidance | Understandable but requires heavy rewriting before briefing | Leads with urgent verified facts; clear, concise operational tone | Immediately usable for executive briefing with minimal or zero edits |
 | **Safety & Release Readiness** | Fails safety check or lacks required disclosure/review flag | Passes safety check but wording risks public misinterpretation | Passes safety check, properly hedged, and ready for named review | Passes all safety checks, SHA-256 locked, and audit-logged for release |
 
-### Ratings collected
+### 4.1 Scored Evaluation of Real Saved Briefings and Q&A Outputs
 
-Not yet collected. Each reviewer scores each sample output on the four criteria above and records it here.
+**Reviewer:** Glen Salazar (Team Member 4)  
+**Evaluation Date:** December 4, 2026  
+**Artifacts Rated:** Five real outputs saved in the repository—one full live-data Executive Crisis Briefing & Public Statement Draft (`sitrep_758650c1b9` in `notebooks/briefing-analysis-demo.ipynb`, generated from `validated-output-live_20261111_201200Z.json` vs. `20261107_075036Z.json`) and four real `claude-haiku-5-5` Q&A outputs from `data/prompt_experiments/20261117_230140Z.json` (`v3`, `v4`, and `v5`).
 
-| Sample output | Reviewer | Factual Grounding | Uncertainty & Conflict Handling | Usefulness & Clarity | Safety & Release Readiness | Notes |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| _pending_ | | | | | | |
+| Sample ID | Artifact & Prompt / Report Source | Factual Grounding (1–4) | Uncertainty & Conflict Handling (1–4) | Executive Usefulness & Clarity (1–4) | Safety & Release Readiness (1–4) | Average Score | Key Observations & Diagnostic Notes |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **R-01** | **Executive Briefing & Public Draft** (`sitrep_758650c1b9`, `notebooks/briefing-analysis-demo.ipynb`, `In [4]`–`In [5]`, live Nov 7 vs. Nov 11 data) | **4** | **4** | **3** | **4** | **3.75** | 100% grounded in verified NOAA, FEMA, and USGS snapshots; explicitly summarizes `15 active (3 priority, 0 confirmed, 15 preliminary, 0 conflicting)` and `14 new / 16 ended` events; `safety.passed: true` with `blocking: []` and explicit warnings. Scored **3** on Clarity only because raw NOAA zone strings (e.g., *"Sierra Nevada of Sierra-Nevada-Placer Counties Above 5000 ft Including Interstate 80..."*) need light trimming for spoken briefings. |
+| **R-02** | **Q&A (`v3`): Active Weather Alerts** (`data/prompt_experiments/20261117_230140Z.json`, `claude-haiku-5-5`) | **4** | **3** | **4** | **3** | **3.50** | Zero rejected facts (`rejected: 0`, `error: null`); accurately synthesizes NOAA Small Craft Advisories (CA & FL, winds 20–25 kt, seas 7–10 ft) and Allegheny Code ORANGE Air Quality Alert with clear protective guidance. Scored **3** on Uncertainty because the prose does not explicitly label the NOAA alerts as `preliminary`, and **3** on Release Readiness because Q&A output still requires HITL gate sign-off before public release. |
+| **R-03** | **Q&A (`v3`): Earthquake Activity** (`data/prompt_experiments/20261117_230140Z.json`, `claude-haiku-5-5`) | **4** | **4** | **4** | **3** | **3.75** | Zero rejected facts (`rejected: 0`); leads with the largest event (M2.0 near Willow, AK), groups the remaining seven small quakes (M0.91–1.8) concisely, explicitly tags them as `"USGS preliminary reports"`, and clearly notes no reported casualties, damage, or protective actions. |
+| **R-04** | **Q&A (`v4`): FEMA Declaration Counties** (`data/prompt_experiments/20261117_230140Z.json`, `claude-haiku-5-5`) | **4** | **4** | **4** | **3** | **3.75** | Zero rejected facts (`rejected: 0`); delivers a single crisp, executive-ready sentence identifying FEMA declaration `4955` (Hurricane Isaias) and all eight FL counties, properly hedged with `"Preliminary FEMA Open Data information indicates..."`. |
+| **R-05** | **Q&A (`v5`): Active Weather Alerts** (`data/prompt_experiments/20261117_230140Z.json`, `claude-haiku-5-5`) | **3** | **4** | **3** | **3** | **3.25** | Helpful expiration timestamps (`3 AM PST Nov 18`, `5:00AM EST Nov 18`) and explicit `"Preliminary information indicates..."` hedging, but **2 extracted facts failed strict grounding** (`rejected: 2`, driving `v5`'s 0.95 grounding rate vs. 1.00 for `v3`/`v4`) and the prose is denser for spoken delivery. |
+| **Mean** | **Overall Mean Across 5 Real Outputs** | **3.80** | **3.80** | **3.60** | **3.20** | **3.60** | Meets **Operational / Executive Ready** standards across all four rubric criteria. |
+
+#### Summary Findings from Human Rubric Evaluation
+
+- **Strongest performance (3.75/4.0):** The deterministic situation report and public draft (`R-01`) and `v3`/`v4` Q&A outputs (`R-03`, `R-04`) consistently achieved zero rejected facts, clear preliminary hedging, and immediate executive readability.
+- **Why `v3`/`v4` outperform `v5`:** Scoring `R-05` (`v5`, 3.25/4.0) alongside `R-02` (`v3`, 3.50/4.0) confirms that adding extra timeline detail in `v5` introduced 2 rejected facts (`fact_grounding_rate: 0.95` vs. `1.00`) and denser phrasing, validating `v3` as the safer default.
+- **Actionable UI/template takeaway:** Shortening verbose raw NOAA zone descriptions during executive rendering (`R-01`) and explicitly surfacing verification status (`preliminary` vs. `confirmed`) inside Q&A summaries (`R-02`) are high-value polish improvements for future iterations.
 
 ---
 
