@@ -121,6 +121,8 @@ human approval in `docs/briefing-analysis-and-safety.md`, and the project overvi
 - Test matrix and execution artifacts: complete
 - Validation run: complete (`PASS`)
 
+- System-wide evaluation, test-case results and rating rubric: `docs/system_evaluation_and_test_cases.md` (usefulness ratings not yet collected)
+
 ## Usage Notes
 - Re-run validation from repo root:
   - `python .\tests\run_validation.py`

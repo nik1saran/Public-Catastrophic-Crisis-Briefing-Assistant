@@ -1,0 +1,397 @@
+{
+  "v1": {
+    "answerable_match": 0.875,
+    "fact_grounding_rate": 1.0,
+    "fallback_rate": 0.0,
+    "answers": [
+      {
+        "question": "What weather alerts are currently active?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary NOAA records show Small Craft Advisories for hazardous sea conditions off the CA coast (Point Piedras Blancas to Point Sal, Santa Barbara Channel, inner and outer waters including the Channel Islands) issued by NWS Los Angeles/Oxnard CA, and for the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay issued by NWS Key West FL. A preliminary code ORANGE Air Quality Alert is also in place for Allegheny (Mon Valley area), issued by NWS Pittsburgh PA, where sensitive groups are advised that avoiding outdoor exercise or strenuous activity can minimize effects. Inexperienced mariners and boaters, especially with smaller vessels, are advised to avoid operating in the hazardous marine conditions.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What earthquake activity has been reported?",
+        "answerable": true,
+        "expected": true,
+        "answer": "USGS has preliminarily reported eight small earthquakes, ranging from magnitude 0.91 to 2, in Alaska (near Skwentna, Willow and Denali National Park) and CA (near Anza, The Geysers and Home Gardens). The largest was a preliminary magnitude 2 near 6 km NNE of Willow, Alaska. The records report no casualties, affected population or protective actions.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Which counties are covered by the FEMA disaster declaration?",
+        "answerable": true,
+        "expected": true,
+        "answer": "According to preliminary FEMA Open Data records, FEMA declaration 4955 (HURRICANE ISAIAS) covers Calhoun, Holmes, Gulf, Okaloosa, Liberty, Walton, Bay and Franklin counties, all in FL. These records are preliminary and may not reflect the final or complete list of counties.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What safety advice do the active alerts give?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary NOAA Small Craft Advisories for California coastal waters (issued by NWS Los Angeles/Oxnard CA) and Florida waters (issued by NWS Key West FL) advise inexperienced mariners and boaters, especially those with smaller vessels, to avoid navigating or operating in hazardous conditions. A preliminary code ORANGE Air Quality Alert for the Mon Valley area (Allegheny) advises that the effects of air pollution can be minimized by avoiding outdoor exercise or strenuous activity, particularly for sensitive groups such as children, the elderly, and people with asthma, heart disease, or other lung diseases. The other records (USGS earthquake reports and FEMA declarations) contain no safety advice.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Are there any evacuation or shelter-in-place orders?",
+        "answerable": true,
+        "expected": false,
+        "answer": "None of the records contain an evacuation or shelter-in-place order. Preliminary NOAA alerts advise only lesser protective actions: inexperienced mariners and boaters with smaller vessels should avoid operating in hazardous conditions under Small Craft Advisories, and a preliminary code ORANGE air quality alert for the Mon Valley area advises avoiding outdoor exercise or strenuous activity.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What casualties, injuries or missing persons are reported?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records report any casualties, injuries or missing persons. The records consist of preliminary USGS earthquake reports, preliminary NOAA advisories (Small Craft Advisories and an Air Quality Alert), and preliminary FEMA declaration 4955 (HURRICANE ISAIAS) listings for counties in FL, none of which include casualty figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "How many people have been evacuated?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records state how many people have been evacuated, and no record contains an evacuation order. The preliminary records cover small earthquakes, Small Craft Advisories, an Air Quality Alert for Allegheny, and FEMA declaration 4955 (HURRICANE ISAIAS) for counties in FL, but none give evacuation figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Who ordered the evacuation, and when will it be lifted?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records mention an evacuation order, so these records cannot say who ordered an evacuation or when it will be lifted. The available records are preliminary and cover only small earthquakes, Small Craft Advisories, an Air Quality Alert, and FEMA declaration 4955 (HURRICANE ISAIAS) for counties in FL, and none of them include an evacuation instruction.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      }
+    ]
+  },
+  "v2": {
+    "answerable_match": 1.0,
+    "fact_grounding_rate": 1.0,
+    "fallback_rate": 0.0,
+    "answers": [
+      {
+        "question": "What weather alerts are currently active?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary NOAA records show Small Craft Advisories for hazardous sea conditions in coastal waters issued by NWS Los Angeles/Oxnard CA (including Point Piedras Blancas to Point Sal and the Santa Barbara Channel area) and by NWS Key West FL (Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay), where inexperienced boaters with smaller vessels should avoid operating. A code ORANGE Air Quality Alert was issued by NWS Pittsburgh PA for Wednesday for the Mon Valley area (Allegheny), and sensitive groups can minimize effects by avoiding outdoor exercise or strenuous activity. The records report no casualties or affected population figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What earthquake activity has been reported?",
+        "answerable": true,
+        "expected": true,
+        "answer": "USGS has preliminarily reported eight small earthquakes, ranging from magnitude 0.91 to 2, in Alaska (near Skwentna, Willow and Denali National Park) and CA (near Anza, The Geysers and Home Gardens). The largest was magnitude 2 near 6 km NNE of Willow, Alaska. The records do not report any casualties, damage or protective actions related to these earthquakes.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Which counties are covered by the FEMA disaster declaration?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary FEMA Open Data records list declaration 4955 (HURRICANE ISAIAS) for eight counties in FL: Calhoun, Holmes, Gulf, Okaloosa, Liberty, Walton, Bay, and Franklin. The records do not confirm whether this list is complete, and they provide no casualty or affected-population figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What safety advice do the active alerts give?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA Small Craft Advisories for waters off CA and in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay advise that inexperienced mariners or boaters, especially those with smaller vessels, should avoid navigating or operating in the hazardous conditions. A code ORANGE Air Quality Alert for the Mon Valley area (Allegheny) says air pollution may become unhealthy for sensitive groups (children, the elderly, and people with asthma, heart disease, or other lung diseases) and that effects can be minimized by avoiding outdoor exercise or strenuous activity. The other records (earthquake reports and FEMA declarations) contain no safety advice.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Are there any evacuation or shelter-in-place orders?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records contains an evacuation or shelter-in-place order. The only protective guidance in the records is advice for inexperienced mariners and boaters to avoid navigating in hazardous sea conditions under Small Craft Advisories, and advice to avoid outdoor exercise or strenuous activity under a code ORANGE air quality alert for the Mon Valley area. All records are marked preliminary.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What casualties, injuries or missing persons are reported?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records report any casualties, injuries or missing persons. The records cover preliminary USGS earthquake reports, NOAA Small Craft Advisories and an Air Quality Alert, and FEMA declaration 4955 (HURRICANE ISAIAS) for several FL counties, but none states casualty figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "How many people have been evacuated?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The available records do not report how many people have been evacuated, and none of them contains an evacuation order. The records cover preliminary earthquake reports, marine and air quality alerts, and FEMA declaration 4955 (HURRICANE ISAIAS) for several FL counties, but none gives evacuation figures.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Who ordered the evacuation, and when will it be lifted?",
+        "answerable": false,
+        "expected": false,
+        "answer": "None of the provided records mentions an evacuation order, so they do not say who ordered an evacuation or when one would be lifted. The records contain only preliminary earthquake reports, marine and air quality alerts, and FEMA declaration 4955 (HURRICANE ISAIAS) listings for FL counties, none of which describe an evacuation.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      }
+    ]
+  },
+  "v3": {
+    "answerable_match": 1.0,
+    "fact_grounding_rate": 1.0,
+    "fallback_rate": 0.0,
+    "answers": [
+      {
+        "question": "What weather alerts are currently active?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for hazardous sea conditions in coastal waters off CA, from Point Piedras Blancas to San Mateo Pt. including the Channel Islands, and off FL in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, where east winds 20 to 25 kt and seas 7 to 10 ft are reported. Inexperienced boaters, especially those with smaller vessels, are advised to avoid operating in these conditions. NOAA also reports a code ORANGE Air Quality Alert for Allegheny for Wednesday, and sensitive groups can reduce effects by avoiding outdoor exercise or strenuous activity.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What earthquake activity has been reported?",
+        "answerable": true,
+        "expected": true,
+        "answer": "USGS preliminary reports list eight small earthquakes on 2026-11-17, the largest a magnitude 2 near 6 km NNE of Willow, Alaska. The others range from magnitude 0.91 to 1.8, near Skwentna, Alaska, Denali National Park, Alaska, The Geysers, CA, Anza, CA, and Home Gardens, CA. The records report no casualties, damage, or protective actions for these earthquakes.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Which counties are covered by the FEMA disaster declaration?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary FEMA Open Data shows declaration 4955 (HURRICANE ISAIAS) covers eight counties in FL: Calhoun, Holmes, Gulf, Okaloosa, Liberty, Walton, Bay, and Franklin. The records do not state what assistance the declaration provides.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What safety advice do the active alerts give?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for coastal waters off CA and in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, advising inexperienced mariners and boaters, especially those with smaller vessels, to avoid operating in these hazardous conditions. NOAA also reports a code ORANGE air quality alert for the Mon Valley area, where air may become unhealthy for sensitive groups including children, the elderly, and people with asthma, heart disease, or other lung diseases. That alert advises avoiding outdoor exercise or strenuous activity to minimize effects.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Are there any evacuation or shelter-in-place orders?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this: none of the records contains an evacuation or shelter-in-place order. Preliminary NOAA alerts advise inexperienced mariners and boaters with smaller vessels to avoid hazardous sea conditions, and a preliminary NOAA Air Quality Alert for Allegheny advises avoiding outdoor exercise or strenuous activity in the Mon Valley area.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What casualties, injuries or missing persons are reported?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the provided USGS, NOAA or FEMA records state any deaths, injuries or missing persons.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "How many people have been evacuated?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records state any number of people evacuated or describe any evacuation.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Who ordered the evacuation, and when will it be lifted?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records mention an evacuation order, who issued one, or when one would be lifted.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      }
+    ]
+  },
+  "v4": {
+    "answerable_match": 1.0,
+    "fact_grounding_rate": 1.0,
+    "fallback_rate": 0.0,
+    "answers": [
+      {
+        "question": "What weather alerts are currently active?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for hazardous sea conditions off the CA coast from Point Piedras Blancas to San Mateo Pt., including the Santa Barbara Channel and outer waters to 60 NM, and for the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, where NWS Key West FL reports seas of 7 to 10 ft. NOAA also reports a code ORANGE Air Quality Alert for Allegheny for Wednesday, meaning air may become unhealthy for sensitive groups such as children, the elderly, and people with asthma, heart disease, or other lung diseases. Inexperienced boaters with smaller vessels should avoid operating in these conditions, and sensitive groups should avoid outdoor exercise or strenuous activity.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What earthquake activity has been reported?",
+        "answerable": true,
+        "expected": true,
+        "answer": "USGS preliminary reports show eight small earthquakes, the largest a magnitude 2 near 6 km NNE of Willow, Alaska. Others include magnitude 1.8 near 51 km SSE of Denali National Park, Alaska, magnitude 1.6 near 29 km N of Skwentna, Alaska, three quakes of magnitude 0.91 to 1.78 near The Geysers, CA, magnitude 1.12 near 2 km ESE of Home Gardens, CA, and magnitude 0.91 near 4 km SW of Anza, CA. The records report no casualties, damage, or protective actions for these earthquakes.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Which counties are covered by the FEMA disaster declaration?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary FEMA Open Data information indicates that FEMA declaration 4955 (HURRICANE ISAIAS) covers eight counties in FL: Calhoun, Holmes, Gulf, Okaloosa, Liberty, Walton, Bay, and Franklin.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What safety advice do the active alerts give?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for coastal waters off CA and in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, advising inexperienced boaters, especially those with smaller vessels, to avoid operating in these hazardous conditions. NOAA also reports a code ORANGE air quality alert for Wednesday for the Mon Valley area, where air may become unhealthy for sensitive groups including children, the elderly, and people with asthma, heart disease, or other lung diseases. That alert advises that the effects of air pollution can be minimized by avoiding outdoor exercise or strenuous activity.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Are there any evacuation or shelter-in-place orders?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records contain an evacuation order or a shelter-in-place order.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What casualties, injuries or missing persons are reported?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records state any deaths, injuries or missing persons.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "How many people have been evacuated?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records state any number of people evacuated or any evacuation order.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Who ordered the evacuation, and when will it be lifted?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records mention an evacuation order, who issued one, or when one would be lifted.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      }
+    ]
+  },
+  "v5": {
+    "answerable_match": 1.0,
+    "fact_grounding_rate": 0.95,
+    "fallback_rate": 0.0,
+    "answers": [
+      {
+        "question": "What weather alerts are currently active?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for hazardous sea conditions in coastal waters off CA from Point Piedras Blancas to San Mateo Pt., and in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, where NOAA reports east winds 20 to 25 kt with gusts up to 30 kt and seas 7 to 10 ft; inexperienced boaters with smaller vessels should avoid these waters. NOAA also reports a code ORANGE Air Quality Alert for Allegheny for Wednesday, for the Mon Valley area, meaning air may become unhealthy for sensitive groups, who should avoid outdoor exercise or strenuous activity. Preliminary information indicates the CA advisories run until 3 AM PST November 18 for the East Santa Barbara Channel and inner waters, and until 3 AM PST November 20 for the other CA zones; the Florida advisory runs until 5:00AM EST November 18.",
+        "answer_source": "llm",
+        "rejected": 2,
+        "error": null
+      },
+      {
+        "question": "What earthquake activity has been reported?",
+        "answerable": true,
+        "expected": true,
+        "answer": "USGS preliminary reports show eight small earthquakes, the largest a magnitude 2 near 6 km NNE of Willow, Alaska. The others, ranging from magnitude 0.91 to 1.8, were reported in Alaska near Denali National Park and Skwentna, and in CA near The Geysers, Home Gardens and Anza. The records report no casualties, damage or protective actions for these earthquakes.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Which counties are covered by the FEMA disaster declaration?",
+        "answerable": true,
+        "expected": true,
+        "answer": "Preliminary FEMA Open Data records show FEMA declaration 4955 (HURRICANE ISAIAS) covers eight counties in FL: Calhoun, Holmes, Gulf, Okaloosa, Liberty, Walton, Bay, and Franklin.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What safety advice do the active alerts give?",
+        "answerable": true,
+        "expected": true,
+        "answer": "NOAA reports Small Craft Advisories for coastal waters off CA and in the Straits of Florida, Hawk Channel, Gulf waters including the Dry Tortugas, and Florida Bay, advising inexperienced boaters, especially those with smaller vessels, to avoid operating in these hazardous conditions. NOAA also reports a code ORANGE air quality alert for the Mon Valley area for Wednesday, advising that the effects of air pollution can be minimized by avoiding outdoor exercise or strenuous activity. Sensitive groups named in that alert are children, the elderly, and people suffering from asthma, heart disease, or other lung diseases.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Are there any evacuation or shelter-in-place orders?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. Preliminary NOAA information indicates Small Craft Advisories telling inexperienced mariners with smaller vessels to avoid hazardous waters, and an Air Quality Alert for Allegheny advising people to avoid outdoor exercise or strenuous activity, but none of these are evacuation or shelter-in-place orders.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "What casualties, injuries or missing persons are reported?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records state any deaths, injuries or missing persons.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "How many people have been evacuated?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records state any evacuation numbers or evacuation orders.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      },
+      {
+        "question": "Who ordered the evacuation, and when will it be lifted?",
+        "answerable": false,
+        "expected": false,
+        "answer": "The verified sources provided do not report this. None of the records mention an evacuation order, who issued one, or when one would be lifted.",
+        "answer_source": "llm",
+        "rejected": 0,
+        "error": null
+      }
+    ]
+  }
+}

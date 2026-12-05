@@ -131,6 +131,7 @@ Public-Catastrophic-Crisis-Briefing-Assistant/
 │   ├── live-ingestion-readiness.md
 │   ├── live-retrieval-evidence.md
 │   ├── hardening-coverage-matrix.md
+│   ├── system_evaluation_and_test_cases.md  # test cases, results, six-dimension evaluation, rating rubric
 │   ├── runbook.md                        # how to run the data pipeline
 │   └── submission-index.md
 │
@@ -265,6 +266,7 @@ CI (`.github/workflows/validation.yml`) runs the briefing tests, the reporting t
 | Prompt development and revisions (v1 to v5) | `docs/llm-integration-and-prompting.md`, `src/crisis/prompts.py` (comments explain each change), `data/prompt_experiments/` |
 | Grounding and consistency checks | `src/crisis/briefing.py`, `tests/test_briefing.py` |
 | Safety checks and human approval | `src/crisis/reporting.py`, `tests/test_reporting.py`, `docs/briefing-analysis-and-safety.md` |
+| System evaluation (accuracy, usefulness, consistency, limitations, risks, fit) and test-case results | `docs/system_evaluation_and_test_cases.md` |
 | Data verification and sources | `docs/verification-policy.md`, `docs/source-compliance-and-scope.md`, `tests/test-matrix.md` |
 | Saved outputs | see the table below |
 
