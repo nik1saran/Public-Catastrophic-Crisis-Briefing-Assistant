@@ -136,8 +136,9 @@ them, so any change in behavior can be attributed to that rule.
 - **A verbatim quote proves that text exists, not that the claim built on it is right.**
 - **v4 and v5 assume the input is already filtered.** If unfiltered records reached the model, v4 would present stale
   alerts as current.
-- **Usefulness has not been rated by people.** The metrics measure grounding and consistency, not whether a briefing
-  helps an executive.
+- **Usefulness was rated only lightly.** The metrics measure grounding and consistency. One team reviewer rated five
+  saved outputs with a rubric (mean 3.60 of 4; `docs/system_evaluation_and_test_cases.md`, Section 4.1). That is one
+  reviewer and five outputs, so it is not strong evidence that a briefing helps an executive.
 - **Casualty and population figures are almost always `not_reported`**, because the feeds rarely carry them.
 
 ## 9. Reproducing the results

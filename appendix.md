@@ -176,7 +176,7 @@ When answers from the notebook runs were read, they were judged on whether each 
 
 ### C5. Not done
 
-Usefulness to executives has not been rated by people. The evaluation covers grounding, correctness of declining and consistency only.
+The prompt experiment itself covers grounding, correctness of declining and consistency only. A separate rubric rating of five saved outputs by one team reviewer (Glen Salazar, mean 3.60 of 4) is in `docs/system_evaluation_and_test_cases.md`, Section 4.1. It is a single reviewer who also built the dashboard, so it is not an independent measure of usefulness.
 
 ---
 

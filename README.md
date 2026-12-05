@@ -302,7 +302,7 @@ Files are generated when each stage runs. Earlier live pulls and the sample file
 * Hedging about currency (v1 to v3): the model said it couldn't confirm which alerts were still in effect. v4 fixes this.
 * Summary `answerable` inconsistency (v4): the model sometimes declined when the data held only routine items. v5 fixes this for that question type only.
 * Ambiguous `emergency_actions` template: it can mean safety advice or evacuation orders.
-* Small test set: the prompt comparison uses 8 questions on one day's data, so it shows tendencies, not proof. Usefulness has not been rated by human reviewers yet.
+* Small test set: the prompt comparison uses 8 questions on one day's data, so it shows tendencies, not proof. Usefulness was rated by one team reviewer on five saved outputs (mean 3.60 of 4; see `docs/system_evaluation_and_test_cases.md`, Section 4.1). That is a small, single-reviewer sample and the reviewer also built the dashboard, so it is not an independent measure.
 
 ## Grounding and Safety Checks
 * Numbers written as words are not checked by either layer. "Twelve people were killed" passes the reporting safety check, and a spelled-out number such as "eight" passes the grounding check.
